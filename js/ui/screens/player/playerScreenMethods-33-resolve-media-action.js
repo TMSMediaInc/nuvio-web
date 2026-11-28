@@ -22,6 +22,9 @@ export function createPlayerScreenMethods33() {
         MediaTrackPrevious: "previous",
         ChannelUp: "chapterNext",
         ChannelDown: "chapterPrevious",
+        // Keyboard equivalents for the web target.
+        PageUp: "chapterNext",
+        PageDown: "chapterPrevious",
         Play: "play",
         Pause: "pause"
       };

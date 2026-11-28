@@ -79,13 +79,31 @@ export const FocusEngine = {
     window.addEventListener("blur", this.boundResetActiveKeys);
     document.addEventListener("visibilitychange", this.boundResetActiveKeysWhenHidden);
     document.addEventListener("webkitvisibilitychange", this.boundResetActiveKeysWhenHidden);
-    if (Platform.isWebOS()) {
+    if (this.hasPointerInput()) {
       document.addEventListener("mousemove", this.boundHandlePointerMove, true);
       document.addEventListener("pointermove", this.boundHandlePointerMove, true);
       document.addEventListener("click", this.boundHandlePointerClick, true);
-      document.documentElement?.classList?.add("webos-pointer-remote");
-      document.body?.classList?.add("webos-pointer-remote");
+      if (Platform.isWebOS()) {
+        document.documentElement?.classList?.add("webos-pointer-remote");
+        document.body?.classList?.add("webos-pointer-remote");
+      }
     }
+  },
+
+  // webOS has the Magic Remote pointer; the web target has a mouse, trackpad
+  // or touch screen. Both use the same hover-to-focus / click-to-activate path.
+  hasPointerInput() {
+    if (this.pointerInputSupported === null || this.pointerInputSupported === undefined) {
+      this.pointerInputSupported =
+        Platform.isWebOS() || Boolean(Platform.getCapabilities?.()?.hasPointer);
+    }
+    return this.pointerInputSupported;
+  },
+
+  // Touch pointers must not move focus while the finger drags a rail; the tap
+  // arrives as a click and takes the focus + activate path.
+  isTouchPointerEvent(event) {
+    return event?.pointerType === "touch" || event?.pointerType === "pen";
   },
 
   handleBack(event, normalizedEvent = buildNormalizedEvent(event)) {
@@ -302,7 +320,7 @@ export const FocusEngine = {
   },
 
   handlePointerMove(event) {
-    if (!Platform.isWebOS()) {
+    if (!this.hasPointerInput() || this.isTouchPointerEvent(event)) {
       return;
     }
     this.pendingPointerMoveEvent = event;
@@ -323,7 +341,7 @@ export const FocusEngine = {
   },
 
   processPointerMove(event) {
-    if (!Platform.isWebOS()) {
+    if (!this.hasPointerInput()) {
       return;
     }
     const currentScreen = Router.getCurrentScreen();
@@ -353,7 +371,7 @@ export const FocusEngine = {
   },
 
   handlePointerClick(event) {
-    if (!Platform.isWebOS()) {
+    if (!this.hasPointerInput()) {
       return;
     }
     const target = this.getPointerFocusable(event);

@@ -128,6 +128,12 @@ export const Platform = {
     return this.getName() === "browser";
   },
 
+  // The web target (scripts/package-web.mjs) is the browser adapter served as a
+  // PWA. Kept as an alias so web-only code reads clearly at the call site.
+  isWeb() {
+    return this.isBrowser();
+  },
+
   exitApp() {
     if (globalThis.document && typeof globalThis.CustomEvent === "function") {
       const beforeExitEvent = new CustomEvent("nuvio:beforeExitApp", {

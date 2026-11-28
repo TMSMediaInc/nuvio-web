@@ -1,0 +1,22 @@
+{
+  "metas": [
+    {
+      "id": "devfx:sample",
+      "type": "movie",
+      "name": "Test Pattern (MP4)",
+      "poster": "http://localhost:4174/dev/media/poster.jpg",
+      "background": "http://localhost:4174/dev/media/poster.jpg",
+      "description": "20 second H.264/AAC test clip served by the dev server.",
+      "releaseInfo": "2026",
+      "runtime": "1 min"
+    },
+    {
+      "id": "devfx:torrent",
+      "type": "movie",
+      "name": "Torrent-only sample",
+      "poster": "http://localhost:4174/dev/media/poster.jpg",
+      "description": "Only has an infoHash stream: must show as unsupported in the browser.",
+      "releaseInfo": "2026"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
+import { Platform } from "../../../platform/index.js";
 import { AUTO_SYNC_TOLERANCE_OPTIONS_MS } from "../../../core/player/subtitleAutoSyncEngine.js";
 import { normalizeHdrBrightness } from "../../../core/player/hdrSubtitleStyle.js";
 import { DEFAULT_SUBTITLE_STYLE } from "../../../data/local/playerSettingsStore.js";
@@ -506,7 +507,7 @@ export function registerPlaybackActionsPart02(model) {
     });
   });
   this.actionMap.set("playback:p2pEnabled", () => {
-    if (TizenCapabilities.isP2pUnsupported()) {
+    if (TizenCapabilities.isP2pUnsupported() || Platform.isWeb()) {
       return;
     }
     const current = TorrentSettingsStore.get();
@@ -533,13 +534,13 @@ export function registerPlaybackActionsPart02(model) {
     });
   });
   this.actionMap.set("playback:hideTorrentStats", () => {
-    if (TizenCapabilities.isP2pUnsupported()) {
+    if (TizenCapabilities.isP2pUnsupported() || Platform.isWeb()) {
       return;
     }
     TorrentSettingsStore.setHideTorrentStats(!TorrentSettingsStore.get().hideTorrentStats);
   });
   this.actionMap.set("playback:torrentProfile", () => {
-    if (TizenCapabilities.isP2pUnsupported()) {
+    if (TizenCapabilities.isP2pUnsupported() || Platform.isWeb()) {
       return;
     }
     const current = String(TorrentSettingsStore.get().torrentProfile || "BALANCED");
@@ -556,7 +557,7 @@ export function registerPlaybackActionsPart02(model) {
     });
   });
   this.actionMap.set("playback:torrentCacheSize", () => {
-    if (TizenCapabilities.isP2pUnsupported()) {
+    if (TizenCapabilities.isP2pUnsupported() || Platform.isWeb()) {
       return;
     }
     const current = String(TorrentSettingsStore.get().torrentCacheSize || "GB_2");
@@ -583,10 +584,12 @@ export function registerPlaybackActionsPart02(model) {
 
   if (model.experience?.mode === "ESSENTIAL") {
     const torrentSettings = model.torrent || TorrentSettingsStore.get();
-    const tizenP2pUnsupported = TizenCapabilities.isP2pUnsupported();
-    const p2pUnavailableSubtitle = tizenP2pUnsupported
-      ? t("settings_p2p_unsupported_subtitle", {}, "Not supported on this TV.")
-      : t("settings_p2p_subtitle");
+    const tizenP2pUnsupported = TizenCapabilities.isP2pUnsupported() || Platform.isWeb();
+    const p2pUnavailableSubtitle = Platform.isWeb()
+      ? t("settings_p2p_unsupported_browser_subtitle", {}, "Not supported in the browser.")
+      : tizenP2pUnsupported
+        ? t("settings_p2p_unsupported_subtitle", {}, "Not supported on this TV.")
+        : t("settings_p2p_subtitle");
     this.actionMap.set("playback:autoStreamMode", () => {
       const current = String(PlayerSettingsStore.get().streamAutoPlayMode || "MANUAL");
       PlayerSettingsStore.set({

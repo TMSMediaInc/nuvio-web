@@ -1,0 +1,4 @@
+{ "streams": [
+  { "name": "Dev", "title": "Direct MP4 · 720p", "url": "http://localhost:4174/dev/media/sample.mp4", "behaviorHints": { "filename": "sample.mp4" } },
+  { "name": "Dev", "title": "Torrent (unsupported here)", "infoHash": "0123456789abcdef0123456789abcdef01234567", "fileIdx": 0 }
+] }

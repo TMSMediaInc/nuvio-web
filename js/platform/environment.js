@@ -13,6 +13,10 @@ export const Environment = {
     return Platform.isBrowser();
   },
 
+  isWeb() {
+    return Platform.isWeb();
+  },
+
   isBackEvent(event) {
     return Platform.isBackEvent(event);
   },

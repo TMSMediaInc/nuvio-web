@@ -12,7 +12,8 @@ export function createStreamScreenMethods10() {
     clamp,
     getDpadDirection,
     isBackEvent,
-    normalizeType
+    normalizeType,
+    t
   } = internals;
 
   return {
@@ -24,6 +25,10 @@ export function createStreamScreenMethods10() {
       const filtered = this.getFilteredStreams();
       const selected = filtered.find((stream) => stream.id === streamId) || filtered[0];
       if (!selected) {
+        return;
+      }
+      if (selected.browserUnsupported) {
+        this.showStreamToast(t("player_error_browser_stream_unsupported", {}, "This stream type isn't supported in the browser."));
         return;
       }
       streamRepository.setLocalPluginSearchPaused(true);

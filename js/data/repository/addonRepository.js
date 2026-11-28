@@ -3,6 +3,7 @@ import { safeApiCall } from "../../core/network/safeApiCall.js";
 import { LocalStore } from "../../core/storage/localStore.js";
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { AddonApi } from "../remote/api/addonApi.js";
+import { getWebConfig } from "../../platform/web/webConfig.js";
 
 const ADDON_URLS_KEY = "installedAddonUrls";
 const ADDON_DISPLAY_NAMES_KEY = "installedAddonDisplayNames";
@@ -11,6 +12,12 @@ const PROFILES_KEY = "profiles";
 const PROFILE_SCOPED_VERSION = 1;
 const MANIFEST_SUFFIX = "/manifest.json";
 const DEFAULT_ADDON_URLS = ["https://v3-cinemeta.strem.io", "https://opensubtitles-v3.strem.io"];
+// Add-ons pinned by the web target (NUVIO_WEB_BUILTIN_ADDON_URLS, e.g. the
+// self-hosted Home Videos add-on): always installed, never removable, and
+// re-inserted after any account sync rewrites the list. Empty on TV builds.
+function getConfiguredBuiltInAddonUrls() {
+  return getWebConfig().builtInAddonUrls;
+}
 const MANIFEST_CACHE_KEY = "addonManifestCacheV2";
 const MANIFEST_CACHE_VERSION = 2;
 const MANIFEST_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -363,11 +370,8 @@ class AddonRepository {
   }
 
   normalizeAddonUrlList(value) {
-    if (!Array.isArray(value)) {
-      return [];
-    }
     const seen = new Set();
-    return value
+    const list = (Array.isArray(value) ? value : [])
       .map((url) => this.normalizeCinemetaUrl(this.canonicalizeUrl(url)))
       .filter((url) => {
         const key = this.normalizeUrl(url);
@@ -377,6 +381,32 @@ class AddonRepository {
         seen.add(key);
         return true;
       });
+    const missingBuiltIns = this.getBuiltInAddonUrls().filter(
+      (url) => !seen.has(this.normalizeUrl(url))
+    );
+    return missingBuiltIns.length ? [...missingBuiltIns, ...list] : list;
+  }
+
+  getBuiltInAddonUrls() {
+    const seen = new Set();
+    return getConfiguredBuiltInAddonUrls()
+      .map((url) => this.normalizeCinemetaUrl(this.canonicalizeUrl(url)))
+      .filter((url) => {
+        const key = this.normalizeUrl(url);
+        if (!key || seen.has(key)) {
+          return false;
+        }
+        seen.add(key);
+        return true;
+      });
+  }
+
+  isBuiltInAddon(url) {
+    const key = this.normalizeUrl(this.normalizeCinemetaUrl(this.canonicalizeUrl(url)));
+    return (
+      Boolean(key) &&
+      this.getBuiltInAddonUrls().some((builtIn) => this.normalizeUrl(builtIn) === key)
+    );
   }
 
   normalizeDisplayNameOverrides(value) {
@@ -809,6 +839,9 @@ class AddonRepository {
       return false;
     }
     const clean = this.normalizeCinemetaUrl(this.canonicalizeUrl(url));
+    if (this.isBuiltInAddon(clean)) {
+      return false;
+    }
     const current = this.getInstalledAddonUrls();
     const cleanKey = this.normalizeUrl(clean);
     const removedUrls = current.filter((value) => this.normalizeUrl(value) === cleanKey);

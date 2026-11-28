@@ -1,3 +1,4 @@
+import { Platform } from "../../../platform/index.js";
 import { canResolveMediaServerStream } from "../../../data/mediaserver/mediaServerRepository.js";
 import { Router } from "../../navigation/routerState.js";
 
@@ -88,6 +89,16 @@ import { isStreamEmptyStateVisible } from "./streamEmptyState.js";
 
 import { streamMergeKey, mergeStreamItem, STREAM_BADGE_LIMIT, detectQuality } from "./streamScreenHelpers-01-stream-badge-limit.js";
 
+// Torrent (infoHash), YouTube-id and external-app streams cannot play in a
+// plain browser: no EngineFS companion, no native player hand-off.
+function isBrowserUnsupportedStreamEntry(entry = {}) {
+  if (!Platform.isWeb() || entry?.url) {
+    return false;
+  }
+  const raw = entry?.raw || {};
+  return Boolean(entry?.infoHash || raw.infoHash || entry?.ytId || raw.ytId || entry?.externalUrl || raw.externalUrl);
+}
+
 export function flattenStreams(streamResult) {
   if (!streamResult || streamResult.status !== "success") {
     return [];
@@ -157,6 +168,10 @@ export function flattenStreams(streamResult) {
         TizenStreamingServerResolver.canResolveStream(entry)
       ) {
         flattened.push(entry);
+      } else if (isBrowserUnsupportedStreamEntry(entry)) {
+        // The web target lists torrent-only / external-only streams greyed out
+        // instead of hiding them, so the user sees why a source cannot play.
+        flattened.push({ ...entry, browserUnsupported: true });
       }
     });
   });

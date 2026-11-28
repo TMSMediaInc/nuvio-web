@@ -1,5 +1,6 @@
 import { isStreamInfoKey } from "./streamInfoOverlay.js";
 import { shouldExitPostPlayOnLongBack } from "../../../core/player/postPlayBackPolicy.js";
+import { Platform } from "../../../platform/index.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
@@ -182,6 +183,23 @@ export function createPlayerScreenMethods71() {
         if (this.handleSpeedDialogKey(event)) {
           return;
         }
+      }
+
+      // Web keyboard shortcuts: Space = play/pause, F = fullscreen, M = mute.
+      if (Platform.isWeb() && (keyCode === 32 || keyCode === 70 || keyCode === 77)) {
+        event?.preventDefault?.();
+        if (event?.repeat) {
+          return;
+        }
+        if (keyCode === 32) {
+          this.togglePause();
+          this.renderControlButtons();
+        } else if (keyCode === 70) {
+          this.toggleWebFullscreen();
+        } else {
+          this.toggleWebMute();
+        }
+        return;
       }
 
       if (keyCode === 83) {

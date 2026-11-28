@@ -1,0 +1,415 @@
+/* Nuvio Web: desktop/phone overrides appended after the TV stylesheet by
+   scripts/package-web.mjs. This file is never part of the TV bundles. */
+
+html.web-platform,
+html.web-platform body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+html.web-platform #avPlayerObject {
+  display: none !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.web-platform .focusable,
+  html.web-platform button,
+  html.web-platform [role="button"],
+  html.web-platform [data-action],
+  html.web-platform [data-action-id] {
+    cursor: pointer;
+  }
+}
+
+/* Streams that cannot play in a browser (torrent / external / YouTube-only) */
+html.web-platform .stream-route-card.is-browser-unsupported {
+  opacity: 0.45;
+}
+html.web-platform .stream-route-card.is-browser-unsupported.focused {
+  opacity: 0.7;
+}
+html.web-platform .stream-route-browser-unsupported {
+  color: var(--accent-color, #f6b63c);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------------------
+   Responsive layer. Desktop keeps the TV look (the clamp() tokens already
+   scale between 1280 and 1920 px); tablets and phones get smaller tokens and
+   per-screen overrides below. Arrow-key navigation keeps working everywhere
+   because the focus engine is geometry based.
+   ------------------------------------------------------------------------- */
+
+@media (max-width: 1100px) {
+  html.web-platform {
+    --tv-safe-gutter: 22px;
+    --tv-safe-gutter-wide: 26px;
+    --tv-button-height: 50px;
+    --tv-button-padding-x: 20px;
+    --tv-control-size: 54px;
+    --tv-control-icon-size: 26px;
+    --tv-body-text: 17px;
+    --tv-subtitle-text: 22px;
+    --tv-title-text: 38px;
+  }
+}
+
+@media (max-width: 700px) {
+  html.web-platform {
+    --tv-safe-gutter: 14px;
+    --tv-safe-gutter-wide: 16px;
+    --tv-card-radius: 12px;
+    --tv-card-gap: 10px;
+    --tv-button-height: 44px;
+    --tv-button-padding-x: 16px;
+    --tv-control-size: 44px;
+    --tv-control-icon-size: 22px;
+    --tv-caption-text: 12px;
+    --tv-secondary-text: 14px;
+    --tv-body-text: 15px;
+    --tv-subtitle-text: 18px;
+    --tv-title-text: 26px;
+  }
+  html.web-platform body {
+    font-size: var(--tv-body-text);
+  }
+
+  /* Profile picker */
+  html.web-platform .profile-title {
+    font-size: 36px;
+    line-height: 1.1;
+  }
+
+  /* Home */
+  html.web-platform .home-screen-shell,
+  html.web-platform .home-shell {
+    --home-poster-width: 108px;
+    --home-poster-radius: 12px;
+    --home-continue-width: 214px;
+    --home-continue-height: 120px;
+    --home-track-gap: 10px;
+    --home-row-gap: 10px;
+    --home-content-start: 14px;
+    --home-track-end: 14px;
+    --home-continue-track-end: 14px;
+    --legacy-sidebar-rail-width: 56px;
+    --legacy-sidebar-open-width: 240px;
+    --legacy-sidebar-item-width: 44px;
+    --legacy-sidebar-item-height: 48px;
+    --legacy-sidebar-padding: 6px;
+    --legacy-sidebar-item-gap: 10px;
+    --sidebar-leading-visual-size: 36px;
+    --sidebar-icon-size: 22px;
+    --modern-sidebar-collapsed-width: 64px;
+    --modern-sidebar-open-width: 280px;
+    --modern-sidebar-surface-width: 250px;
+    --modern-sidebar-button-height: 56px;
+    --modern-sidebar-button-gap: 10px;
+    --modern-sidebar-pill-height: 48px;
+  }
+  html.web-platform .home-hero-description {
+    max-width: 100%;
+  }
+
+  /* Detail */
+  html.web-platform .detail-hero-section {
+    min-height: 50vh;
+    padding-bottom: 12px;
+  }
+  html.web-platform .detail-hero-brand {
+    min-height: 90px;
+  }
+
+  /* Streams: one column, meta on top */
+  html.web-platform .stream-route-content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  html.web-platform .stream-route-left {
+    padding-inline: var(--tv-safe-gutter);
+  }
+
+  /* Player: smaller controls, clear of the home indicator */
+  html.web-platform #playerUiRoot {
+    --player-controls-x: 12px;
+    --player-controls-y: 10px;
+    --player-control-size: 40px;
+  }
+  html.web-platform .player-controls-overlay {
+    padding-bottom: calc(var(--player-controls-y) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Grids */
+  html.web-platform .seeall-grid,
+  html.web-platform .discover-grid,
+  html.web-platform .library-grid {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)) !important;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Profile picker: cards sized for a phone */
+  html.web-platform .profile-subtitle {
+    margin-top: 10px;
+    font-size: 16px;
+  }
+  html.web-platform .profile-grid {
+    gap: 20px;
+    min-height: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  html.web-platform .profile-card {
+    width: 140px;
+  }
+  html.web-platform .profile-avatar-ring {
+    width: 112px;
+    height: 112px;
+  }
+  html.web-platform .profile-avatar {
+    width: 94px;
+    height: 94px;
+    font-size: 38px;
+  }
+  html.web-platform .profile-primary-dot {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+  html.web-platform .profile-name {
+    margin-top: 12px;
+    font-size: 18px;
+  }
+  html.web-platform .profile-badge {
+    font-size: 12px;
+  }
+  html.web-platform .profile-hint {
+    font-size: 14px;
+  }
+
+  /* Home cards (modern + classic share .home-content-card) */
+  html.web-platform .home-content-card {
+    min-width: 0;
+    max-width: none;
+    min-height: 0;
+  }
+  html.web-platform .home-screen-shell.home-layout-modern {
+    --home-sidebar-content-offset: 56px;
+  }
+  html.web-platform .home-row-title {
+    font-size: 17px;
+  }
+  html.web-platform .home-modern-hero-meta-line {
+    font-size: 13px;
+  }
+  html.web-platform .home-hero-description {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 700px) {
+  html.web-platform .profile-card .profile-avatar-ring,
+  html.web-platform .profile-card.focused .profile-avatar-ring,
+  html.web-platform .profile-grid-compact .profile-card .profile-avatar-ring,
+  html.web-platform .profile-grid-compact .profile-card.focused .profile-avatar-ring {
+    width: 112px;
+    height: 112px;
+    border-width: 4px;
+  }
+  html.web-platform .profile-card .profile-avatar,
+  html.web-platform .profile-card.focused .profile-avatar {
+    width: 94px;
+    height: 94px;
+    font-size: 38px;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Modern Home: hero media full width on top, copy below, smaller tokens */
+  html.web-platform .home-screen-shell.home-layout-modern,
+  html.web-platform .home-screen-shell.home-layout-classic,
+  html.web-platform .home-screen-shell.home-layout-grid {
+    --home-poster-width: 108px;
+    --home-content-start: 14px;
+    --home-track-end: 14px;
+    --home-row-gap: 10px;
+    --modern-track-peek-extension: 14px;
+    --modern-hero-media-width: 100%;
+    --modern-hero-copy-top-safe: 16px;
+    --modern-hero-copy-right: 14px;
+    --modern-hero-copy-max-width: 100%;
+    --modern-hero-logo-max-width: 200px;
+    --modern-hero-logo-max-height: 88px;
+    --modern-hero-title-size: 26px;
+    --modern-hero-title-line-height: 32px;
+    --modern-hero-copy-gap: 8px;
+    --modern-hero-meta-size: 13px;
+    --modern-hero-secondary-size: 13px;
+    --modern-hero-description-size: 14px;
+    --modern-hero-description-line-height: 20px;
+    --modern-rows-viewport-height: 50%;
+    --modern-rows-viewport-padding-bottom: 50vh;
+    --modern-rows-page-height: 54vh;
+  }
+  html.web-platform .home-screen-shell.home-layout-modern .home-modern-hero-media {
+    right: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  html.web-platform .home-screen-shell .home-row-title,
+  html.web-platform .home-screen-shell.home-layout-modern .home-row-title {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+  html.web-platform .home-screen-shell.home-layout-modern {
+    --modern-rows-viewport-height: 46%;
+    --modern-rows-viewport-padding-bottom: 46vh;
+    --modern-hero-description-line-height: 18px;
+  }
+  html.web-platform .home-screen-shell.home-layout-modern .home-hero-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Detail: single readable column */
+  html.web-platform .series-detail-content,
+  html.web-platform .movie-detail-content {
+    padding: 16px 14px 80px;
+    --detail-button-height: 44px;
+    --detail-label-size: 15px;
+  }
+  html.web-platform .detail-hero-section {
+    min-height: 0;
+    padding-inline: 0;
+  }
+  html.web-platform .detail-hero-brand {
+    width: auto;
+    min-height: 0;
+    height: auto;
+    max-width: 100%;
+  }
+  html.web-platform .series-detail-logo {
+    max-width: 220px;
+    max-height: 72px;
+    font-size: 26px;
+  }
+  html.web-platform .detail-hero-body,
+  html.web-platform .series-detail-description,
+  html.web-platform .detail-synopsis-preview,
+  html.web-platform .series-detail-support,
+  html.web-platform .detail-meta-stack {
+    width: auto;
+    max-width: 100%;
+  }
+  html.web-platform .series-detail-actions .focusable,
+  html.web-platform .series-detail-actions button {
+    padding: 10px 18px;
+    min-height: 44px;
+  }
+  html.web-platform .series-detail-support {
+    font-size: 14px;
+    margin: 8px 0 12px;
+  }
+  html.web-platform .series-detail-description,
+  html.web-platform .detail-synopsis-preview {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  html.web-platform .detail-synopsis-more {
+    font-size: 14px;
+  }
+  html.web-platform .detail-meta-row,
+  html.web-platform .detail-meta-genres {
+    font-size: 13px;
+  }
+  html.web-platform .detail-meta-row.secondary {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Streams: compact single column */
+  html.web-platform .stream-route-left {
+    padding: 12px var(--tv-safe-gutter) 0;
+    align-items: flex-start;
+  }
+  html.web-platform .stream-route-left-inner {
+    width: 100%;
+  }
+  html.web-platform .stream-route-title {
+    font-size: 22px;
+    line-height: 1.15;
+    margin: 0 0 6px;
+  }
+  html.web-platform .stream-route-meta {
+    font-size: 13px;
+  }
+  html.web-platform .stream-route-panel-shell,
+  html.web-platform .stream-route-panel,
+  html.web-platform .stream-route-list {
+    width: 100%;
+    max-width: 100%;
+  }
+  html.web-platform .stream-route-panel-header {
+    padding: 8px var(--tv-safe-gutter);
+  }
+  html.web-platform .stream-route-list {
+    padding: 10px var(--tv-safe-gutter) 48px;
+  }
+  html.web-platform .stream-route-card-row {
+    width: 100%;
+    margin-bottom: 12px;
+  }
+  html.web-platform .stream-route-card {
+    padding: 12px 14px;
+  }
+  html.web-platform .stream-route-card-heading {
+    font-size: 15px;
+  }
+  html.web-platform .stream-route-card-line {
+    font-size: 12px;
+  }
+  html.web-platform .stream-route-card-side {
+    width: auto;
+    min-width: 64px;
+  }
+}
+
+@media (max-width: 700px) {
+  html.web-platform .stream-route-right {
+    padding-right: 0;
+  }
+  html.web-platform .stream-route-card-side {
+    width: 84px;
+    min-width: 0;
+  }
+  html.web-platform .stream-route-addon-badge {
+    width: 44px;
+    height: 44px;
+    font-size: 14px;
+  }
+  html.web-platform .stream-route-addon-name {
+    font-size: 11px;
+  }
+  html.web-platform .stream-route-card-copy {
+    min-width: 0;
+  }
+}
+
+/* Player: the TV layout keeps the UI root pointer-transparent and only buttons
+   opt back in. The web target also needs the seek bar clickable (and a bigger
+   hit area than its 9 px track). */
+html.web-platform .player-progress-shell {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 8px 0;
+  margin: -8px 0;
+}
+html.web-platform .player-controls-overlay.hidden .player-progress-shell {
+  pointer-events: none;
+}

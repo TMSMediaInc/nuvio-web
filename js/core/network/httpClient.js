@@ -1,6 +1,7 @@
 import { SessionStore } from "../storage/sessionStore.js";
 import { AuthManager } from "../auth/authManager.js";
 import { fetchViaWebOsSupabaseProxy } from "../../platform/webos/webosSupabaseProxy.js";
+import { resolveWebProxyUrl } from "../../platform/web/webProxy.js";
 import { withRequestTimeout } from "./requestTimeout.js";
 
 const DEFAULT_HTTP_REQUEST_TIMEOUT_MS = 60_000;
@@ -108,8 +109,11 @@ async function fetchWithBackendRetry(url, fetchInit, method) {
   const safeRetry = isSafeBackendRetryRequest(url, method);
   const initialCooldownMs = supabaseRequest ? Math.max(0, backendCooldownUntilMs - Date.now()) : 0;
   await waitWithAbort(initialCooldownMs, fetchInit.signal);
+  // Browsers enforce CORS where TV WebViews do not: the web target routes
+  // cross-origin add-on and metadata requests through its same-origin proxy.
+  const fetchUrl = supabaseRequest ? url : resolveWebProxyUrl(url);
   let response =
-    (await fetchViaWebOsSupabaseProxy(url, fetchInit)) || (await fetch(url, fetchInit));
+    (await fetchViaWebOsSupabaseProxy(url, fetchInit)) || (await fetch(fetchUrl, fetchInit));
   if (supabaseRequest) {
     recordBackendCooldown(response);
   }
@@ -126,7 +130,8 @@ async function fetchWithBackendRetry(url, fetchInit, method) {
     }
     const retryCooldownMs = supabaseRequest ? Math.max(0, backendCooldownUntilMs - Date.now()) : 0;
     await waitWithAbort(retryCooldownMs, fetchInit.signal);
-    response = (await fetchViaWebOsSupabaseProxy(url, fetchInit)) || (await fetch(url, fetchInit));
+    response =
+      (await fetchViaWebOsSupabaseProxy(url, fetchInit)) || (await fetch(fetchUrl, fetchInit));
     if (supabaseRequest) {
       recordBackendCooldown(response);
     }

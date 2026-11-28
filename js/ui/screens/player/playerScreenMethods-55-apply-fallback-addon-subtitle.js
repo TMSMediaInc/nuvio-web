@@ -34,7 +34,9 @@ export function createPlayerScreenMethods55() {
       }
 
       const usingAvPlay = typeof PlayerController.isUsingAvPlay === "function" ? PlayerController.isUsingAvPlay() : false;
-      if ((usingAvPlay && Environment.isTizen()) || Environment.isWebOS()) {
+      // The DOM overlay renders the same on Chrome, Safari and Firefox; native
+      // ::cue styling does not, so the web target takes the TV path too.
+      if ((usingAvPlay && Environment.isTizen()) || Environment.isWebOS() || Environment.isWeb()) {
         try {
           if (await this.applyTvHtmlAddonSubtitle(subtitle, subtitleIndex, selectionToken)) {
             this.maybeRunAutomaticSubtitleSync(subtitle, {

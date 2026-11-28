@@ -1,0 +1,14 @@
+{
+  "id": "dev.nuvio.web.fixtures",
+  "version": "1.0.0",
+  "name": "Dev Fixtures",
+  "description": "Local test add-on for the Nuvio Web dev server",
+  "types": ["movie"],
+  "idPrefixes": ["devfx:"],
+  "resources": [
+    "catalog",
+    { "name": "meta", "types": ["movie"], "idPrefixes": ["devfx:"] },
+    { "name": "stream", "types": ["movie"], "idPrefixes": ["devfx:"] }
+  ],
+  "catalogs": [{ "type": "movie", "id": "devfx-samples", "name": "Dev Samples" }]
+}

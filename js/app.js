@@ -28,6 +28,7 @@ import { renderAddonRemotePage } from "./bootstrap/renderAddonRemotePage.js";
 import { warmStreamingLibs } from "./runtime/loadStreamingLibs.js";
 import { runAfterFirstHomePaint } from "./runtime/startupScheduler.js";
 import { Platform } from "./platform/index.js";
+import { getWebConfig } from "./platform/web/webConfig.js";
 import { TizenCapabilities } from "./platform/tizen/tizenCapabilities.js";
 import { PluginServiceClient } from "./platform/pluginServiceClient.js";
 import {
@@ -184,6 +185,11 @@ async function checkForAppUpdateOnStartup() {
     return;
   }
   updateCheckStarted = true;
+  // A self-hosted web install updates by rebuilding, not by downloading a TV
+  // package from GitHub; keep the check opt-in there.
+  if (Platform.isWeb() && !getWebConfig().updateCheck) {
+    return;
+  }
 
   try {
     // Tizen can spend longer restoring the authenticated route because the
@@ -869,7 +875,10 @@ async function bootstrapApp() {
       ProfileSyncService.clearCachedProfileLockStates();
       Router.routes?.home?.resetForSignOut?.();
       hasSelectedProfileThisSession = false;
-      const shouldBypassQr = Boolean(LocalStore.get(GUEST_QR_BYPASS_KEY, false));
+      // The web target has no Nuvio cloud account: the server's own password
+      // gate already ran, so go straight to the profile picker as a guest.
+      const shouldBypassQr =
+        Platform.isWeb() || Boolean(LocalStore.get(GUEST_QR_BYPASS_KEY, false));
       if (isSignedOutRouteAllowed()) {
         return;
       }

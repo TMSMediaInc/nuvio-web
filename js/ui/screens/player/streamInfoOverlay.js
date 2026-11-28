@@ -14,7 +14,8 @@ export function isStreamInfoKey(event) {
   return (
     event?.key === "Info" ||
     event?.keyName === "Info" ||
-    [457, 165].includes(Number(event?.keyCode))
+    // 73 = "I" on a keyboard (web target).
+    [457, 165, 73].includes(Number(event?.keyCode))
   );
 }
 export function buildStreamInfo(screen, controller = PlayerController) {

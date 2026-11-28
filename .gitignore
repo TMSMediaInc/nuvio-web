@@ -20,3 +20,8 @@ scripts/commit-build-poller.mjs
 store-assets/
 .claude/
 .DS_Store
+
+# Nuvio Web local files
+web/web.env
+web/dev-fixtures/media/
+dist-web/

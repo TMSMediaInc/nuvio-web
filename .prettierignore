@@ -11,3 +11,5 @@ services/**/runtime
 .claude
 .opencode
 .orchestration
+web/sw.js
+web/dev-fixtures/

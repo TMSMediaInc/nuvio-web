@@ -2,6 +2,7 @@ import { observeProxyRedirects } from "./proxyRedirectObserver.js";
 import { attachClearKeyMediaKeys, releaseClearKeyGuard } from "./clearKeyEme.js";
 import { normalizeClearKeys } from "../streams/clearKeys.js";
 import { describeSourceHost, isDirectMediaProbeResponse, resolveTizenDirectRedirect } from "../../platform/tizen/tizenRedirectResolver.js";
+import { WebPlaybackProxy } from "../../platform/web/webPlaybackProxy.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerController.js";
 
@@ -142,6 +143,14 @@ export function createPlayerControllerMethods18() {
           return;
         }
       }
+      if (!forceEngine && !Platform.isTizen() && this.isLikelyDashMimeType(sourceType)) {
+        // dash.js is lazy-loaded. Load it before the engine ladder runs, or a
+        // DASH source silently falls back to the native <video> on browsers.
+        await this.ensureAdaptiveLibrariesForSource(sourceType, "dash.js");
+        if (!this.isPlaybackRequestActive(playToken, requestedUrl)) {
+          return;
+        }
+      }
       let preferredEngine = forceEngine || this.choosePlaybackEngine(url, sourceType, itemType);
       if (this.currentClearKeys) {
         // ClearKey only exists in the MSE path: the native pipelines cannot be
@@ -165,7 +174,13 @@ export function createPlayerControllerMethods18() {
       let tizenAvPlayFallbackForProxyUnavailable = false;
       const canUseTizenPlaybackProxy =
         Platform.isTizen() && (this.canUseAvPlay() || preferredEngine === "hls.js" || preferredEngine === "native-hls");
-      const playbackProxy = canUseTizenPlaybackProxy ? TizenPlaybackProxy : Platform.isWebOS() ? WebOsPlaybackProxy : null;
+      const playbackProxy = canUseTizenPlaybackProxy
+        ? TizenPlaybackProxy
+        : Platform.isWebOS()
+          ? WebOsPlaybackProxy
+          : Platform.isWeb() && WebPlaybackProxy.isAvailable()
+            ? WebPlaybackProxy
+            : null;
       const isTizenAvPlayVod =
         Platform.isTizen() &&
         preferredEngine === this.getPlatformAvplayEngineName() &&

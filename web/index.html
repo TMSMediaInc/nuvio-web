@@ -1,0 +1,58 @@
+<!doctype html>
+<html
+  lang="en"
+  class="no-flex-gap no-css-grid no-css-math no-backdrop-filter no-aspect-ratio web-platform"
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0e0f12" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="{{APP_NAME}}" />
+    <meta name="application-name" content="{{APP_NAME}}" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <title>{{APP_NAME}}</title>
+    <script src="assets/runtime/legacy-features.js"></script>
+    <link rel="stylesheet" href="css/bundle.css?{{ASSET_QUERY}}" />
+  </head>
+  <body>
+    <script src="boot-guard.js"></script>
+    <script>
+      window.__NUVIO_PLATFORM__ = "browser";
+    </script>
+    <script
+      defer
+      src="core-js.bundle.js?{{ASSET_QUERY}}"
+      onerror="window.NuvioBootGuard && window.NuvioBootGuard.scriptFailed(this.src)"
+    ></script>
+    <script defer src="nuvio.env.js"></script>
+    <script defer src="web.env.js"></script>
+    <script
+      defer
+      src="app.bundle.js?{{ASSET_QUERY}}"
+      onerror="window.NuvioBootGuard && window.NuvioBootGuard.scriptFailed(this.src)"
+    ></script>
+    <script>
+      (function registerNuvioServiceWorker() {
+        var secure =
+          location.protocol === "https:" ||
+          location.hostname === "localhost" ||
+          location.hostname === "127.0.0.1";
+        if (!secure || !("serviceWorker" in navigator)) {
+          return;
+        }
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () {});
+        });
+      })();
+    </script>
+  </body>
+</html>

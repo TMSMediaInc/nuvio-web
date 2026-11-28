@@ -4,10 +4,21 @@ import { MediaServerRepository, canResolveMediaServerStream } from "../../../dat
 import { StreamLinkCacheStore } from "../../../data/local/streamLinkCacheStore.js";
 import { findSourceRefreshCandidate, hasLikelyExpiringPlaybackCredentials } from "../../../core/player/playbackUrlCredentials.js";
 import { isSourceFallbackActive, nextSourceFallbackCandidate, sourceFallbackKey } from "../../../core/player/sourceFallback.js";
+import { Platform } from "../../../platform/index.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerScreenContext.js";
 
 const EXPIRED_LINK_REFRESH_TIMEOUT_MS = 15000;
+// Torrent (infoHash), YouTube-id and external-app streams have no playback
+// path in a plain browser: there is no EngineFS companion and no native player
+// to hand them to.
+function isBrowserUnsupportedStream(stream = {}) {
+  const raw = stream?.raw || {};
+  if (stream?.url || raw.url) {
+    return false;
+  }
+  return Boolean(stream?.infoHash || raw.infoHash || stream?.ytId || raw.ytId || stream?.externalUrl || raw.externalUrl);
+}
 // Android polls the joined source search 30 times, 500 ms apart.
 const SOURCE_FALLBACK_POLL_COUNT = 30;
 const SOURCE_FALLBACK_POLL_INTERVAL_MS = 500;
@@ -244,50 +255,59 @@ export function createPlayerScreenMethods35() {
           if (!this.isActiveMountToken(mountToken)) {
             return;
           }
+          const browserStreamUnsupported = Platform.isWeb() && !fallbackError && isBrowserUnsupportedStream(streamCandidate);
           const startupMessage =
             fallbackError ||
-            (tizenP2pUnsupported
+            (browserStreamUnsupported
+              ? t("player_error_browser_stream_unsupported", {}, "This stream type isn't supported in the browser.")
+              : tizenP2pUnsupported
+                ? t("player_error_tizen_p2p_unsupported", {}, "Torrent/P2P streaming is not supported on this TV.")
+                : !p2pEnabled && canResolveP2p
+                  ? t("player_error_p2p_disabled", {}, "P2P streaming is disabled. Enable P2P in Settings to play torrent streams.")
+                  : canUseP2p
+                    ? t(
+                        "player_error_failed_start_torrent",
+                        [t("player_error_playback_fallback", {}, "Playback error")],
+                        "Failed to start torrent: %1$s"
+                      )
+                    : t("player_error_playback_fallback", {}, "Playback error"));
+          if (!this.hasPresentedPlaybackFrame) {
+            this.showStartupError(startupMessage, {
+              streamCandidate,
+              reason: browserStreamUnsupported
+                ? "browser-stream-unsupported"
+                : tizenP2pUnsupported
+                  ? "tizen-p2p-unsupported"
+                  : !p2pEnabled && canResolveP2p
+                    ? "p2p-disabled"
+                    : canUseP2p
+                      ? "p2p-resolve"
+                      : "stream-resolve",
+              resolverStatus: resolveFailureStatus,
+              resolverDetail: resolveFailureDetail
+            });
+            return;
+          }
+          const sourceErrorMessage = browserStreamUnsupported
+            ? t("player_error_browser_stream_unsupported", {}, "This stream type isn't supported in the browser.")
+            : tizenP2pUnsupported
               ? t("player_error_tizen_p2p_unsupported", {}, "Torrent/P2P streaming is not supported on this TV.")
               : !p2pEnabled && canResolveP2p
                 ? t("player_error_p2p_disabled", {}, "P2P streaming is disabled. Enable P2P in Settings to play torrent streams.")
                 : canUseP2p
-                  ? t(
-                      "player_error_failed_start_torrent",
-                      [t("player_error_playback_fallback", {}, "Playback error")],
-                      "Failed to start torrent: %1$s"
-                    )
-                  : t("player_error_playback_fallback", {}, "Playback error"));
-          if (!this.hasPresentedPlaybackFrame) {
-            this.showStartupError(startupMessage, {
-              streamCandidate,
-              reason: tizenP2pUnsupported
+                  ? t("stream.p2p.failed", {}, "Could not start this torrent stream.")
+                  : fallbackError || t("stream.debrid.unavailable", {}, "This Debrid source needs a configured Debrid account.");
+          this.sourcesError = this.formatPlaybackErrorForSources(sourceErrorMessage, {
+            streamCandidate,
+            reason: browserStreamUnsupported
+              ? "browser-stream-unsupported"
+              : tizenP2pUnsupported
                 ? "tizen-p2p-unsupported"
                 : !p2pEnabled && canResolveP2p
                   ? "p2p-disabled"
                   : canUseP2p
                     ? "p2p-resolve"
                     : "stream-resolve",
-              resolverStatus: resolveFailureStatus,
-              resolverDetail: resolveFailureDetail
-            });
-            return;
-          }
-          const sourceErrorMessage = tizenP2pUnsupported
-            ? t("player_error_tizen_p2p_unsupported", {}, "Torrent/P2P streaming is not supported on this TV.")
-            : !p2pEnabled && canResolveP2p
-              ? t("player_error_p2p_disabled", {}, "P2P streaming is disabled. Enable P2P in Settings to play torrent streams.")
-              : canUseP2p
-                ? t("stream.p2p.failed", {}, "Could not start this torrent stream.")
-                : fallbackError || t("stream.debrid.unavailable", {}, "This Debrid source needs a configured Debrid account.");
-          this.sourcesError = this.formatPlaybackErrorForSources(sourceErrorMessage, {
-            streamCandidate,
-            reason: tizenP2pUnsupported
-              ? "tizen-p2p-unsupported"
-              : !p2pEnabled && canResolveP2p
-                ? "p2p-disabled"
-                : canUseP2p
-                  ? "p2p-resolve"
-                  : "stream-resolve",
             resolverStatus: resolveFailureStatus,
             resolverDetail: resolveFailureDetail
           });

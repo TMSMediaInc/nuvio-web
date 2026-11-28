@@ -9,10 +9,12 @@ export function renderPlaybackSectionMarkup(model) {
   const { TorrentSettingsStore, P2pCacheService, Platform, TizenCapabilities, SECTION_META, t } = internals;
   const expanded = this.expandedSections.playback;
   const torrentSettings = model.torrent || TorrentSettingsStore.get();
-  const tizenP2pUnsupported = TizenCapabilities.isP2pUnsupported();
-  const p2pUnavailableSubtitle = tizenP2pUnsupported
-    ? t("settings_p2p_unsupported_subtitle", {}, "Not supported on this TV.")
-    : t("settings_p2p_subtitle");
+  const tizenP2pUnsupported = TizenCapabilities.isP2pUnsupported() || Platform.isWeb();
+  const p2pUnavailableSubtitle = Platform.isWeb()
+    ? t("settings_p2p_unsupported_browser_subtitle", {}, "Not supported in the browser.")
+    : tizenP2pUnsupported
+      ? t("settings_p2p_unsupported_subtitle", {}, "Not supported on this TV.")
+      : t("settings_p2p_subtitle");
   const generalBody = renderPlaybackGeneralBody.call(this, model);
   const audioBody = renderPlaybackAudioBody.call(this, model);
   const subtitleBody = renderPlaybackSubtitleBody.call(this, model);

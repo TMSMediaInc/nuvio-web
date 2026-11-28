@@ -253,7 +253,7 @@ export function createStreamScreenMethods08() {
           <div class="stream-route-card-row${partyShared ? " is-party-shared" : ""}" data-stream-key="${escapeHtml(String(streamKey))}" data-stream-row="${index}"${virtualRowStyle}>
             ${providerHeader ? `<div class="stream-route-provider-label" dir="${contentTextDirection(providerHeader)}">${escapeHtml(providerHeader)}</div>` : ""}
             ${partyShared ? `<div class="stream-route-party-label">${escapeHtml(t("party_shared_by", [stream.partyHostName || ""], "Shared by %1$s"))}</div>` : ""}
-            <article class="stream-route-card stream-route-card-action focusable${partyShared ? " is-party-marked" : ""}${this.isCardActionFocused(index, "play") ? " focused" : ""}"
+            <article class="stream-route-card stream-route-card-action focusable${partyShared ? " is-party-marked" : ""}${stream.browserUnsupported ? " is-browser-unsupported" : ""}${this.isCardActionFocused(index, "play") ? " focused" : ""}"
                      data-action="playStream"
                      data-card-action="play"
                      data-stream-id="${escapeHtml(stream.id)}"
@@ -261,6 +261,7 @@ export function createStreamScreenMethods08() {
               <div class="stream-route-card-copy">
                 ${topBadges || ""}
                 <div class="stream-route-card-heading" dir="${contentTextDirection(headline)}">${escapeHtml(headline)}</div>
+                ${stream.browserUnsupported ? `<div class="stream-route-card-line stream-route-browser-unsupported">${escapeHtml(t("stream_browser_unsupported_badge", {}, "Not supported in the browser"))}</div>` : ""}
                 ${partySource ? `<div class="stream-route-party-source" dir="auto">${escapeHtml(t("party_source", {}, "Party's source"))}</div>` : ""}
                 ${descriptionLines.map((line, lineIndex) => `<div class="stream-route-card-line${lineIndex > 0 ? " secondary" : ""}" dir="${contentTextDirection(line)}">${escapeHtml(line).replace(/([._-])(?=\S)/g, "$1<wbr>")}</div>`).join("")}
                 ${bottomBadges || ""}
