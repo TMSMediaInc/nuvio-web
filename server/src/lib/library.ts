@@ -19,9 +19,12 @@ export interface VideoRow {
   converted_path: string | null;
   converted_size: number | null;
   thumb_path: string | null;
-  status: "processing" | "ready" | "failed";
+  status: VideoStatus;
   error: string | null;
+  client_modified_at: number | null;
 }
+
+export type VideoStatus = "processing" | "ready" | "failed";
 
 export interface CollectionRow {
   id: string;
@@ -39,6 +42,20 @@ export const CATALOG_ALL = "hv-all";
 export const CATALOG_ALBUM_PREFIX = "hv-album-";
 export const PAGE_SIZE = 50;
 
+export interface VideoFilter {
+  /** A collection id, "none" for videos in no collection, or null for all. */
+  collectionId?: string | null;
+  search?: string;
+  status?: VideoStatus | "all";
+}
+
+export interface ListVideosOptions extends VideoFilter {
+  skip?: number;
+  limit?: number;
+  /** Legacy switch: equivalent to status "all". */
+  includeProcessing?: boolean;
+}
+
 export function newId(): string {
   return crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 }
@@ -46,39 +63,85 @@ export function newId(): string {
 export class Library {
   constructor(private readonly db: Db) {}
 
-  listVideos(
-    {
-      collectionId = null,
-      search = "",
-      skip = 0,
-      limit = PAGE_SIZE,
-      includeProcessing = false
-    } = {} as {
-      collectionId?: string | null;
-      search?: string;
-      skip?: number;
-      limit?: number;
-      includeProcessing?: boolean;
-    }
-  ): VideoRow[] {
+  private videoFilter({ collectionId = null, search = "", status = "ready" }: VideoFilter): {
+    join: string;
+    where: string;
+    params: unknown[];
+    byPosition: boolean;
+  } {
     const where: string[] = [];
     const params: unknown[] = [];
-    if (!includeProcessing) {
-      where.push("v.status = 'ready'");
+    let join = "";
+    let byPosition = false;
+    if (collectionId === "none") {
+      join = "LEFT JOIN collection_videos cv ON cv.video_id = v.id";
+      where.push("cv.video_id IS NULL");
+    } else if (collectionId) {
+      join = "JOIN collection_videos cv ON cv.video_id = v.id AND cv.collection_id = ?";
+      params.push(collectionId);
+      byPosition = true;
+    }
+    if (status !== "all") {
+      where.push("v.status = ?");
+      params.push(status);
     }
     if (search) {
       where.push("(v.title LIKE ? OR v.description LIKE ?)");
       params.push(`%${search}%`, `%${search}%`);
     }
-    let join = "";
-    let order = "ORDER BY COALESCE(v.recorded_at, v.created_at) DESC, v.created_at DESC";
-    if (collectionId) {
-      join = "JOIN collection_videos cv ON cv.video_id = v.id AND cv.collection_id = ?";
-      params.unshift(collectionId);
-      order = "ORDER BY cv.position ASC, COALESCE(v.recorded_at, v.created_at) DESC";
+    return {
+      join,
+      where: where.length ? `WHERE ${where.join(" AND ")}` : "",
+      params,
+      byPosition
+    };
+  }
+
+  /**
+   * Videos newest-recorded first (collection order when a collection is
+   * given). The add-on calls this with the defaults and only ever sees ready
+   * videos; the library API passes `status`.
+   */
+  listVideos(options: ListVideosOptions = {}): VideoRow[] {
+    const {
+      skip = 0,
+      limit = PAGE_SIZE,
+      includeProcessing = false,
+      status = includeProcessing ? "all" : "ready"
+    } = options;
+    const filter = this.videoFilter({ ...options, status });
+    const order = filter.byPosition
+      ? "ORDER BY cv.position ASC, COALESCE(v.recorded_at, v.created_at) DESC"
+      : "ORDER BY COALESCE(v.recorded_at, v.created_at) DESC, v.created_at DESC";
+    const sql = `SELECT v.* FROM videos v ${filter.join} ${filter.where} ${order} LIMIT ? OFFSET ?`;
+    return this.db.prepare(sql).all(...filter.params, limit, skip) as VideoRow[];
+  }
+
+  countVideosWhere(options: VideoFilter = {}): number {
+    const filter = this.videoFilter({ status: "ready", ...options });
+    const sql = `SELECT COUNT(*) AS n FROM videos v ${filter.join} ${filter.where}`;
+    return Number((this.db.prepare(sql).get(...filter.params) as { n: number }).n);
+  }
+
+  countVideosByStatus(): Record<VideoStatus, number> & { total: number } {
+    const rows = this.db
+      .prepare("SELECT status, COUNT(*) AS n FROM videos GROUP BY status")
+      .all() as Array<{ status: VideoStatus; n: number }>;
+    const out = { total: 0, ready: 0, processing: 0, failed: 0 };
+    for (const row of rows) {
+      if (row.status in out) out[row.status] = Number(row.n);
+      out.total += Number(row.n);
     }
-    const sql = `SELECT v.* FROM videos v ${join} ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ${order} LIMIT ? OFFSET ?`;
-    return this.db.prepare(sql).all(...params, limit, skip) as VideoRow[];
+    return out;
+  }
+
+  storageBytes(): { originalsBytes: number; convertedBytes: number } {
+    const row = this.db
+      .prepare(
+        "SELECT COALESCE(SUM(original_size), 0) AS o, COALESCE(SUM(converted_size), 0) AS c FROM videos"
+      )
+      .get() as { o: number; c: number };
+    return { originalsBytes: Number(row.o), convertedBytes: Number(row.c) };
   }
 
   getVideo(id: string): VideoRow | null {
@@ -129,22 +192,31 @@ export class Library {
     );
   }
 
+  /** Videos per collection (every status), for the collection list. */
+  collectionVideoCounts(): Map<string, number> {
+    const rows = this.db
+      .prepare("SELECT collection_id, COUNT(*) AS n FROM collection_videos GROUP BY collection_id")
+      .all() as Array<{ collection_id: string; n: number }>;
+    return new Map(rows.map((row) => [row.collection_id, Number(row.n)]));
+  }
+
   insertVideo(
-    row: Omit<VideoRow, "created_at" | "updated_at"> &
-      Partial<Pick<VideoRow, "created_at" | "updated_at">>
+    row: Omit<VideoRow, "created_at" | "updated_at" | "client_modified_at"> &
+      Partial<Pick<VideoRow, "created_at" | "updated_at" | "client_modified_at">>
   ): VideoRow {
     const now = Date.now();
     const full: VideoRow = {
       ...row,
       created_at: row.created_at ?? now,
-      updated_at: row.updated_at ?? now
+      updated_at: row.updated_at ?? now,
+      client_modified_at: row.client_modified_at ?? null
     };
     this.db
       .prepare(
         `INSERT INTO videos (id, title, description, recorded_at, created_at, updated_at, duration_ms, width, height,
-          original_path, original_size, original_mime, original_name, original_codec, converted_path, converted_size, thumb_path, status, error)
+          original_path, original_size, original_mime, original_name, original_codec, converted_path, converted_size, thumb_path, status, error, client_modified_at)
          VALUES (@id, @title, @description, @recorded_at, @created_at, @updated_at, @duration_ms, @width, @height,
-          @original_path, @original_size, @original_mime, @original_name, @original_codec, @converted_path, @converted_size, @thumb_path, @status, @error)`
+          @original_path, @original_size, @original_mime, @original_name, @original_codec, @converted_path, @converted_size, @thumb_path, @status, @error, @client_modified_at)`
       )
       .run(full);
     return full;
@@ -159,14 +231,21 @@ export class Library {
         `UPDATE videos SET title=@title, description=@description, recorded_at=@recorded_at, updated_at=@updated_at, duration_ms=@duration_ms,
           width=@width, height=@height, original_path=@original_path, original_size=@original_size, original_mime=@original_mime,
           original_name=@original_name, original_codec=@original_codec, converted_path=@converted_path, converted_size=@converted_size,
-          thumb_path=@thumb_path, status=@status, error=@error WHERE id=@id`
+          thumb_path=@thumb_path, status=@status, error=@error, client_modified_at=@client_modified_at WHERE id=@id`
       )
       .run(next);
     return next;
   }
 
   deleteVideo(id: string): boolean {
-    return this.db.prepare("DELETE FROM videos WHERE id = ?").run(id).changes > 0;
+    return this.db.transaction(() => {
+      this.db.prepare("DELETE FROM collection_videos WHERE video_id = ?").run(id);
+      this.db.prepare("DELETE FROM jobs WHERE video_id = ?").run(id);
+      this.db
+        .prepare("UPDATE collections SET cover_video_id = NULL WHERE cover_video_id = ?")
+        .run(id);
+      return this.db.prepare("DELETE FROM videos WHERE id = ?").run(id).changes > 0;
+    })();
   }
 
   upsertCollection(row: Partial<CollectionRow> & { title: string; id?: string }): CollectionRow {
@@ -192,6 +271,22 @@ export class Library {
     return full;
   }
 
+  /** Partial update; `cover_video_id: null` clears the cover (unlike upsertCollection). */
+  updateCollection(
+    id: string,
+    patch: Partial<Pick<CollectionRow, "title" | "description" | "cover_video_id" | "sort_order">>
+  ): CollectionRow | null {
+    const current = this.getCollection(id);
+    if (!current) return null;
+    const next: CollectionRow = { ...current, ...patch, id, updated_at: Date.now() };
+    this.db
+      .prepare(
+        "UPDATE collections SET title=@title, description=@description, cover_video_id=@cover_video_id, sort_order=@sort_order, updated_at=@updated_at WHERE id=@id"
+      )
+      .run(next);
+    return next;
+  }
+
   findCollectionByTitle(title: string): CollectionRow | null {
     return (
       (this.db.prepare("SELECT * FROM collections WHERE lower(title) = lower(?)").get(title) as
@@ -200,7 +295,54 @@ export class Library {
   }
 
   deleteCollection(id: string): boolean {
-    return this.db.prepare("DELETE FROM collections WHERE id = ?").run(id).changes > 0;
+    return this.db.transaction(() => {
+      this.db.prepare("DELETE FROM collection_videos WHERE collection_id = ?").run(id);
+      return this.db.prepare("DELETE FROM collections WHERE id = ?").run(id).changes > 0;
+    })();
+  }
+
+  /** Sets sort_order from the given id order; collections not listed keep theirs after the listed ones. */
+  reorderCollections(ids: string[]): void {
+    const update = this.db.prepare(
+      "UPDATE collections SET sort_order = ?, updated_at = ? WHERE id = ?"
+    );
+    const now = Date.now();
+    this.db.transaction(() => {
+      const listed = new Set<string>();
+      ids.forEach((id, index) => {
+        listed.add(id);
+        update.run(index, now, id);
+      });
+      let next = ids.length;
+      for (const collection of this.listCollections()) {
+        if (!listed.has(collection.id)) update.run(next++, now, collection.id);
+      }
+    })();
+  }
+
+  isInCollection(collectionId: string, videoId: string): boolean {
+    return Boolean(
+      this.db
+        .prepare("SELECT 1 FROM collection_videos WHERE collection_id = ? AND video_id = ?")
+        .get(collectionId, videoId)
+    );
+  }
+
+  /** Thumbnail source for a collection: its cover video, else the newest ready video with a thumb. */
+  coverVideoFor(collection: CollectionRow): VideoRow | null {
+    if (collection.cover_video_id) {
+      const cover = this.getVideo(collection.cover_video_id);
+      if (cover?.thumb_path) return cover;
+    }
+    return (
+      (this.db
+        .prepare(
+          `SELECT v.* FROM videos v JOIN collection_videos cv ON cv.video_id = v.id
+           WHERE cv.collection_id = ? AND v.status = 'ready' AND v.thumb_path IS NOT NULL
+           ORDER BY COALESCE(v.recorded_at, v.created_at) DESC, v.created_at DESC LIMIT 1`
+        )
+        .get(collection.id) as VideoRow | undefined) ?? null
+    );
   }
 
   addToCollection(collectionId: string, videoId: string, position: number | null = null): void {
@@ -272,4 +414,87 @@ export function recordedYear(video: VideoRow): string | undefined {
 export function recordedDateLabel(video: VideoRow): string {
   const at = video.recorded_at ?? video.created_at;
   return at ? new Date(at).toISOString().slice(0, 10) : "";
+}
+
+// ---- Library API DTOs ------------------------------------------------------
+
+export interface VideoDto {
+  id: string;
+  metaId: string;
+  title: string;
+  description: string;
+  recordedAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+  durationMs: number | null;
+  width: number | null;
+  height: number | null;
+  status: VideoStatus;
+  progress: number | null;
+  error: string | null;
+  original: { name: string; size: number; mime: string; codec: string | null };
+  converted: { size: number } | null;
+  thumbUrl: string;
+  playUrl: string | null;
+  downloadUrl: string;
+  collections: Array<{ id: string; title: string }>;
+}
+
+export function videoDto(
+  video: VideoRow,
+  collections: CollectionRow[],
+  progress: number | null = null
+): VideoDto {
+  return {
+    id: video.id,
+    metaId: videoMetaId(video),
+    title: video.title,
+    description: video.description,
+    recordedAt: video.recorded_at,
+    createdAt: video.created_at,
+    updatedAt: video.updated_at,
+    durationMs: video.duration_ms,
+    width: video.width,
+    height: video.height,
+    status: video.status,
+    progress: video.status === "processing" ? Math.max(0, Math.min(100, progress ?? 0)) : null,
+    error: video.error,
+    original: {
+      name: video.original_name,
+      size: video.original_size,
+      mime: video.original_mime,
+      codec: video.original_codec
+    },
+    converted: video.converted_path ? { size: video.converted_size ?? 0 } : null,
+    thumbUrl: `/media/${video.id}/poster`,
+    playUrl: video.status === "ready" ? `/media/${video.id}/play.mp4` : null,
+    downloadUrl: `/media/${video.id}/original?download=1`,
+    collections: collections.map((collection) => ({ id: collection.id, title: collection.title }))
+  };
+}
+
+export interface CollectionDto {
+  id: string;
+  title: string;
+  description: string;
+  coverVideoId: string | null;
+  coverUrl: string;
+  videoCount: number;
+  sortOrder: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export function collectionDto(collection: CollectionRow, videoCount: number): CollectionDto {
+  return {
+    id: collection.id,
+    title: collection.title,
+    description: collection.description,
+    coverVideoId: collection.cover_video_id,
+    coverUrl: `/media/collections/${collection.id}/cover`,
+    videoCount,
+    sortOrder: collection.sort_order,
+    createdAt: collection.created_at,
+    updatedAt: collection.updated_at
+  };
 }

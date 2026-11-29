@@ -108,6 +108,25 @@ const MIGRATIONS: string[] = [
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (profile_id, url)
   );
+  `,
+  `
+  CREATE TABLE jobs (
+    id TEXT PRIMARY KEY,
+    video_id TEXT NOT NULL REFERENCES videos(id) ON DELETE CASCADE,
+    type TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'queued',
+    progress INTEGER NOT NULL DEFAULT 0,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    error TEXT,
+    created_at INTEGER NOT NULL,
+    started_at INTEGER,
+    finished_at INTEGER
+  );
+  CREATE INDEX jobs_status ON jobs (status, created_at);
+  CREATE INDEX jobs_video ON jobs (video_id);
+  -- File modification time the uploading browser reported; the recording-date
+  -- fallback when the container carries no creation date.
+  ALTER TABLE videos ADD COLUMN client_modified_at INTEGER;
   `
 ];
 

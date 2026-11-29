@@ -2,18 +2,76 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
-function run(command: string, args: string[], { timeoutMs = 0 } = {}): Promise<void> {
+export interface RunOptions {
+  timeoutMs?: number;
+  /** Aborting kills ffmpeg (SIGTERM, then SIGKILL after 3 s). */
+  signal?: AbortSignal;
+  /** Receives each line ffmpeg writes to stdout (`-progress pipe:1`). */
+  onStdoutLine?: (line: string) => void;
+}
+
+export class AbortedError extends Error {
+  constructor(message = "aborted") {
+    super(message);
+    this.name = "AbortedError";
+  }
+}
+
+function run(
+  command: string,
+  args: string[],
+  { timeoutMs = 0, signal, onStdoutLine }: RunOptions = {}
+): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: ["ignore", "ignore", "pipe"] });
+    if (signal?.aborted) {
+      reject(new AbortedError());
+      return;
+    }
+    const child = spawn(command, args, {
+      stdio: ["ignore", onStdoutLine ? "pipe" : "ignore", "pipe"],
+      windowsHide: true
+    });
     let stderr = "";
-    child.stderr.on("data", (chunk) => {
+    let aborted = false;
+    child.stderr?.on("data", (chunk) => {
       stderr = (stderr + String(chunk)).slice(-4000);
     });
+    if (onStdoutLine && child.stdout) {
+      let pending = "";
+      child.stdout.setEncoding("utf8");
+      child.stdout.on("data", (chunk: string) => {
+        pending += chunk;
+        const lines = pending.split(/\r?\n/);
+        pending = lines.pop() ?? "";
+        for (const line of lines) {
+          if (line) onStdoutLine(line);
+        }
+      });
+    }
+    const kill = () => {
+      if (child.exitCode !== null || child.signalCode !== null) return;
+      child.kill("SIGTERM");
+      const hard = setTimeout(() => {
+        if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+      }, 3000);
+      hard.unref();
+    };
+    const onAbort = () => {
+      aborted = true;
+      kill();
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
     const timer = timeoutMs ? setTimeout(() => child.kill("SIGKILL"), timeoutMs) : null;
-    child.on("error", reject);
-    child.on("close", (code) => {
+    child.on("error", (error) => {
+      signal?.removeEventListener("abort", onAbort);
       if (timer) clearTimeout(timer);
-      if (code === 0) resolve();
+      reject(error);
+    });
+    child.on("close", (code) => {
+      signal?.removeEventListener("abort", onAbort);
+      if (timer) clearTimeout(timer);
+      if (aborted) reject(new AbortedError());
+      else if (code === 0) resolve();
       else
         reject(
           new Error(
@@ -24,13 +82,22 @@ function run(command: string, args: string[], { timeoutMs = 0 } = {}): Promise<v
   });
 }
 
+export interface ConvertOptions {
+  hwaccel?: string;
+  /** Source duration, used to turn ffmpeg's out_time into a percentage. */
+  durationMs?: number | null;
+  /** Called with 0–100 as ffmpeg advances (at most a few times a second). */
+  onProgress?: (percent: number) => void;
+  signal?: AbortSignal;
+}
+
 // Browser-friendly copy: H.264 (level 4.1, yuv420p) + AAC in an MP4 with the
 // index at the front so playback starts before the download finishes.
 export async function convertToWebMp4(
   ffmpegPath: string,
   input: string,
   output: string,
-  { hwaccel = "" } = {}
+  { hwaccel = "", durationMs = null, onProgress, signal }: ConvertOptions = {}
 ) {
   await fs.promises.mkdir(path.dirname(output), { recursive: true });
   const videoArgs =
@@ -54,6 +121,9 @@ export async function convertToWebMp4(
     "-y",
     "-v",
     "error",
+    "-nostats",
+    "-progress",
+    "pipe:1",
     ...(hwaccel === "vaapi" ? ["-vaapi_device", "/dev/dri/renderD128"] : []),
     "-i",
     input,
@@ -82,14 +152,46 @@ export async function convertToWebMp4(
     "mp4",
     output
   ];
-  await run(ffmpegPath, args);
+  let last = -1;
+  const report = (percent: number) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+    if (clamped !== last) {
+      last = clamped;
+      onProgress?.(clamped);
+    }
+  };
+  try {
+    await run(ffmpegPath, args, {
+      signal,
+      onStdoutLine: onProgress
+        ? (line) => {
+            const eq = line.indexOf("=");
+            if (eq < 0) return;
+            const key = line.slice(0, eq);
+            const value = line.slice(eq + 1).trim();
+            // out_time_us and out_time_ms are both microseconds.
+            if ((key === "out_time_us" || key === "out_time_ms") && durationMs) {
+              const outMs = Number(value) / 1000;
+              if (Number.isFinite(outMs)) report(Math.min(99, (outMs / durationMs) * 100));
+            } else if (key === "progress" && value === "end") {
+              report(100);
+            }
+          }
+        : undefined
+    });
+    report(100);
+  } catch (error) {
+    await fs.promises.rm(output, { force: true }).catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function makeThumbnail(
   ffmpegPath: string,
   input: string,
   output: string,
-  atSeconds: number
+  atSeconds: number,
+  { signal }: { signal?: AbortSignal } = {}
 ) {
   await fs.promises.mkdir(path.dirname(output), { recursive: true });
   await run(
@@ -110,6 +212,6 @@ export async function makeThumbnail(
       "3",
       output
     ],
-    { timeoutMs: 60_000 }
+    { timeoutMs: 60_000, signal }
   );
 }

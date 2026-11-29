@@ -17,11 +17,24 @@ export interface ProbeResult {
 // Metadata for a library file: duration, size, codecs and the recording date
 // (QuickTime/iPhone `com.apple.quicktime.creationdate`, else `creation_time`).
 export async function probeFile(ffprobePath: string, filePath: string): Promise<ProbeResult> {
-  const { stdout } = await execFileAsync(
-    ffprobePath,
-    ["-v", "error", "-print_format", "json", "-show_streams", "-show_format", filePath],
-    { timeout: 30_000, maxBuffer: 4 * 1024 * 1024 }
-  );
+  let stdout: string;
+  try {
+    ({ stdout } = await execFileAsync(
+      ffprobePath,
+      ["-v", "error", "-print_format", "json", "-show_streams", "-show_format", filePath],
+      { timeout: 30_000, maxBuffer: 4 * 1024 * 1024 }
+    ));
+  } catch (error) {
+    // The raw message would echo the full command line (server paths included);
+    // keep the last line of ffprobe's stderr instead.
+    const stderr = String((error as { stderr?: string })?.stderr || "")
+      .trim()
+      .split("\n")
+      .pop();
+    throw new Error(
+      `Couldn't read this file as a video${stderr ? ` (${stderr.replace(filePath, "file")})` : ""}`
+    );
+  }
   const data = JSON.parse(stdout) as {
     streams?: Array<Record<string, unknown>>;
     format?: Record<string, unknown> & { tags?: Record<string, string> };

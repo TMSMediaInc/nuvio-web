@@ -10,14 +10,21 @@ Recon was done on commit `fe66ef9` (v1.5.0, 2026-11-28), full history fetched.
 
 ## Status
 
-| Phase               | State                        | Where                                                 |
-| ------------------- | ---------------------------- | ----------------------------------------------------- |
-| 0 Recon             | done                         | this file                                             |
-| 1 Web target        | done (`feat(web)` commit)    | `web/`, `js/platform/web/`, `scripts/package-web.mjs` |
-| 2 Backend           | done (`feat(server)` commit) | `server/` (Fastify + TS), `Dockerfile`                |
-| 3 Uploads & library | next                         | upload screen, ffmpeg job queue, collections CRUD     |
-| 4 Deployment        | pending                      | `deploy/`                                             |
-| 5 Verify            | pending                      | README-web                                            |
+| Phase               | State                         | Where                                                                                                       |
+| ------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| 0 Recon             | done                          | this file                                                                                                   |
+| 1 Web target        | done (`feat(web)` commit)     | `web/`, `js/platform/web/`, `scripts/package-web.mjs`                                                       |
+| 2 Backend           | done (`feat(server)` commit)  | `server/` (Fastify + TS), `Dockerfile`                                                                      |
+| 3 Uploads & library | done (`feat(library)` commit) | Home Videos screen, `server/src/lib/{uploads,jobs,processing}.ts`, `server/src/routes/{uploads,library}.ts` |
+| 4 Deployment        | next                          | `deploy/`                                                                                                   |
+| 5 Verify            | pending                       | README-web                                                                                                  |
+
+Phase 3 notes: uploads are resumable (≤40 MiB chunks, `PATCH /api/uploads/:id` with
+`Upload-Offset`, sessions kept 48 h under `DATA_PATH/uploads`); `complete` creates the video and
+queues a `convert` job (ffprobe → thumbnail → H.264/AAC MP4 unless the original already plays in
+browsers). The Home Videos screen (web only, `js/ui/screens/homeVideos/`) does drag-and-drop
+uploads, albums, metadata edits, covers, delete, reconvert and download; the detail screen shows a
+Download button for `hv:` titles. Prettier is run with `npx prettier --write` on touched files.
 
 Phase 2 notes: the web app seeds its sync tokens from the cookie session (`/api/session`) and
 talks the Supabase-compatible subset in `server/src/routes/sync.ts`; stock TV apps use the same

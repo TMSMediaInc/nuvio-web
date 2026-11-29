@@ -13,6 +13,9 @@ import { registerRelay } from "./routes/relay.js";
 import { registerAddon } from "./routes/addon.js";
 import { registerMedia } from "./routes/media.js";
 import { registerSync } from "./routes/sync.js";
+import { registerJobs } from "./lib/jobs.js";
+import { registerUploads } from "./routes/uploads.js";
+import { registerLibraryApi } from "./routes/library.js";
 
 export interface AppContext {
   config: Config;
@@ -59,6 +62,9 @@ export async function buildApp(config: Config, options: { db?: Db; logger?: bool
   await registerSync(app);
   await registerAddon(app);
   await registerMedia(app);
+  await registerJobs(app);
+  await registerUploads(app);
+  await registerLibraryApi(app);
   await registerProxy(app);
   await registerPlugin(app);
   await registerTracks(app);

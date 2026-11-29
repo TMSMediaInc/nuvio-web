@@ -27,6 +27,22 @@ const schema = z.object({
   WEB_DIST_PATH: z.string().optional(),
   FFMPEG_PATH: z.string().default("ffmpeg"),
   FFPROBE_PATH: z.string().default("ffprobe"),
+  // Hardware encoder for library conversions: "" (libx264), "videotoolbox" or "vaapi".
+  FFMPEG_HWACCEL: z.string().default(""),
+  // Resumable uploads: chunk size (Cloudflare caps request bodies at 100 MB) and
+  // the largest single file accepted.
+  UPLOAD_CHUNK_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(40 * 1024 * 1024),
+  UPLOAD_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(20 * 1024 * 1024 * 1024),
+  // Parallel ffmpeg conversions. 0 disables the in-process worker.
+  CONVERT_CONCURRENCY: z.coerce.number().int().min(0).default(1),
   // Outbound proxy / relay limits.
   PROXY_MAX_BYTES: z.coerce
     .number()
@@ -50,6 +66,7 @@ const schema = z.object({
 
 export type Config = z.infer<typeof schema> & {
   videoStoragePath: string;
+  uploadsPath: string;
   dbPath: string;
   webDistPath: string;
   isSecure: boolean;
@@ -66,6 +83,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     ...base,
     videoStoragePath: base.VIDEO_STORAGE_PATH || path.join(base.DATA_PATH, "videos"),
+    uploadsPath: path.join(base.DATA_PATH, "uploads"),
     dbPath: path.join(base.DATA_PATH, "db", "nuvio.sqlite"),
     webDistPath: base.WEB_DIST_PATH || path.resolve(here, "..", "..", "dist-web"),
     isSecure: base.PUBLIC_URL.startsWith("https://")

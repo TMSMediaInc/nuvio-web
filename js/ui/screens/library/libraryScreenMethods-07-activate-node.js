@@ -42,6 +42,7 @@ export function createLibraryScreenMethods07() {
         action === "gotoLibrary" ||
         action === "gotoPlugin" ||
         action === "gotoSettings" ||
+        action === "gotoHomeVideos" ||
         action === "gotoAccount"
       ) {
         activateLegacySidebarAction(action, "library");

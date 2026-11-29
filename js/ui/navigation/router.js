@@ -1,3 +1,4 @@
+import { HomeVideosScreen } from "../screens/homeVideos/homeVideosScreen.js";
 import { HomeScreen } from "../screens/home/homeScreen.js";
 import { PlayerScreen } from "../screens/player/playerScreen.js";
 import { AccountScreen } from "../screens/account/accountScreen.js";
@@ -206,7 +207,8 @@ Object.assign(Router, {
     folderDetail: FolderDetailScreen,
     collections: CollectionsScreen,
     collectionEditor: CollectionEditorScreen,
-    watchParty: PartyScreen
+    watchParty: PartyScreen,
+    homeVideos: HomeVideosScreen
   },
   ...createRouterMethods01(),
   ...createRouterMethods02(),

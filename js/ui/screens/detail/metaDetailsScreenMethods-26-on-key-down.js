@@ -360,6 +360,11 @@ export function createMetaDetailsScreenMethods26() {
         return;
       }
 
+      if (action === "downloadOriginal") {
+        this.downloadHomeVideoOriginal?.();
+        return;
+      }
+
       if (action === "toggleLibrary") {
         await this.toggleLibraryFromHero();
         return;
