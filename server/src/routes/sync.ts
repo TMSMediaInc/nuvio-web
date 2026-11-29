@@ -376,7 +376,10 @@ export async function registerSync(app: FastifyInstance) {
     email: "family@nuvio.local",
     role: "authenticated"
   }));
-  app.post("/auth/v1/logout", async (_request, reply) => reply.code(204).send());
+  app.post("/auth/v1/logout", async (request, reply) => {
+    if (request.session) app.auth.revoke(request.session.sessionId);
+    return reply.code(204).send();
+  });
 
   // Invalidates every session cookie and token (e.g. after changing the password).
   app.post("/api/logout-all", async (_request, reply) => {
@@ -435,7 +438,9 @@ export async function registerSync(app: FastifyInstance) {
         return { ok: true };
       case "get_sync_owner":
         // The owner id the client scopes table queries by (user_id=eq.<id>).
-        return "family";
+        // PostgREST returns a JSON string (quoted); a bare string would be sent
+        // as text/plain and the client's res.json() would throw.
+        return reply.type("application/json; charset=utf-8").send(JSON.stringify("family"));
       case "watch_party_enabled":
         return false;
       case "get_my_member_access":

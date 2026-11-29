@@ -17,7 +17,19 @@ Recon was done on commit `fe66ef9` (v1.5.0, 2026-11-28), full history fetched.
 | 2 Backend           | done (`feat(server)` commit)  | `server/` (Fastify + TS), `Dockerfile`                                                                      |
 | 3 Uploads & library | done (`feat(library)` commit) | Home Videos screen, `server/src/lib/{uploads,jobs,processing}.ts`, `server/src/routes/{uploads,library}.ts` |
 | 4 Deployment        | done (`feat(deploy)` commit)  | `deploy/` (compose with tunnel/caddy profiles, LXC setup, backup, update, README)                           |
-| 5 Verify            | next                          | README-web                                                                                                  |
+| 5 Verify            | done (`feat(verify)` commit)  | `deploy/verify.sh`, `README-web.md`, Docker image built and verified locally                                |
+
+Phase 5 notes: `deploy/verify.sh` is the checklist as curl proofs (public surface, 401s on
+every private route, cookie flags, open-proxy guards, chunked upload protocol with resume, upload →
+convert → play → download → delete, logout revocation, login rate limit); it passed 59/59 against
+the production image run locally (Docker Desktop turned out to be installed). Also verified: a
+100 MB upload in three chunks, an iPhone-style HEVC `.mov` converted to H.264 with its QuickTime
+recording date, the import CLI inside the container, and a plugin repository whose scraper ran in
+the Worker/QuickJS sandbox through the server fetch bridge (`web/dev-fixtures/plugins/`). Fixes
+found by the checks: logout now revokes the session server-side (`revoked_sessions`), scalar RPC
+results are sent as JSON (plugin sync pull was failing on `get_sync_owner`). Not verified on real
+devices: iOS Safari, Android Chrome, desktop Safari and Firefox (no simulator/driver here); the
+Cloudflare Tunnel itself (needs the Proxmox host). `README-web.md` is the family guide.
 
 Phase 4 notes: `deploy/docker-compose.yml` runs the app plus an optional `cloudflared`
 (`COMPOSE_PROFILES=tunnel`) or `caddy` (`caddy`) service; Tailscale needs no profile. Cloudflare's

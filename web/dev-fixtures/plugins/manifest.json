@@ -1,0 +1,17 @@
+{
+  "name": "Nuvio Web dev plugins",
+  "version": "1.0.0",
+  "description": "Local test repository: one scraper that returns the dev fixture clips for any title.",
+  "author": "nuvio-web",
+  "scrapers": [
+    {
+      "id": "dev-fixture-provider",
+      "name": "Dev Fixture Provider",
+      "version": "1.0.0",
+      "filename": "dev-fixture-provider.js",
+      "description": "Returns the local sample clips so the sandbox and the plugin fetch bridge can be verified.",
+      "supportedTypes": ["movie", "tv"],
+      "enabled": true
+    }
+  ]
+}

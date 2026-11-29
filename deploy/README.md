@@ -155,6 +155,17 @@ which is used.
 
 ## 5. Verify
 
+`verify.sh` runs the whole checklist against a running instance with curl (public pages,
+401 on every private route, cookie flags, open-proxy guards, the chunked upload protocol, an
+upload → convert → play → download → delete round trip, logout revocation, login rate limit):
+
+```bash
+BASE_URL=https://watch.nmkucher.com NUVIO_PASSWORD='…' SAMPLE=/path/to/small.mp4 /opt/nuvio-web/deploy/verify.sh
+```
+
+It ends with "N passed, 0 failed" and exits non-zero otherwise. It deliberately trips the login
+rate limit at the end, so wait a minute before signing in again. Then by hand:
+
 - Phone and laptop: `https://watch.nmkucher.com` shows the login page, wrong password is
   refused, right password opens Nuvio. Unauthenticated API calls answer 401:
 
@@ -259,3 +270,4 @@ scripts) keeps working untouched, so the fork can still produce TV builds.
 | `backup.sh`          | Nightly backup (SQLite snapshot + originals + thumbs → second disk) |
 | `nuvio-backup.cron`  | Cron entry for `backup.sh`                                          |
 | `update.sh`          | Pull, rebuild, restart, health check                                |
+| `verify.sh`          | Post-deploy checklist with curl proofs                              |

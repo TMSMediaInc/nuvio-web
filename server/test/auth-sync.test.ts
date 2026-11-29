@@ -7,8 +7,83 @@ import Database from "better-sqlite3";
 import { loadConfig } from "../src/config.js";
 import { buildApp } from "../src/app.js";
 import { migrate } from "../src/db.js";
+import { buildTestApp } from "./helpers.js";
 
 const PASSWORD = "family-test-password";
+
+describe("rpc results are JSON even when scalar", () => {
+  it("returns get_sync_owner as a quoted JSON string", async () => {
+    const { app, cookie, close } = await buildTestApp();
+    try {
+      const res = await app.inject({
+        method: "POST",
+        url: "/rest/v1/rpc/get_sync_owner",
+        headers: { cookie, "content-type": "application/json" },
+        payload: "{}"
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.headers["content-type"]).toContain("application/json");
+      expect(res.json()).toBe("family");
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("logout revokes the session server-side", () => {
+  it("rejects the cookie and the derived bearer token after POST /logout", async () => {
+    const { app, cookie, close } = await buildTestApp();
+    try {
+      const before = await app.inject({
+        method: "GET",
+        url: "/api/library/overview",
+        headers: { cookie }
+      });
+      expect(before.statusCode).toBe(200);
+      const session = await app.inject({ method: "GET", url: "/api/session", headers: { cookie } });
+      const bearer = `Bearer ${session.json().access_token}`;
+      expect(
+        (
+          await app.inject({
+            method: "GET",
+            url: "/auth/v1/user",
+            headers: { authorization: bearer }
+          })
+        ).statusCode
+      ).toBe(200);
+
+      const logout = await app.inject({ method: "POST", url: "/logout", headers: { cookie } });
+      expect(logout.statusCode).toBe(303);
+
+      expect(
+        (await app.inject({ method: "GET", url: "/api/library/overview", headers: { cookie } }))
+          .statusCode
+      ).toBe(401);
+      expect(
+        (
+          await app.inject({
+            method: "GET",
+            url: "/auth/v1/user",
+            headers: { authorization: bearer }
+          })
+        ).statusCode
+      ).toBe(401);
+      // A fresh login still works.
+      const fresh = await app.auth.issueSessionCookie(false);
+      expect(
+        (
+          await app.inject({
+            method: "GET",
+            url: "/api/library/overview",
+            headers: { cookie: `nuvio_session=${fresh.token}` }
+          })
+        ).statusCode
+      ).toBe(200);
+    } finally {
+      await close();
+    }
+  });
+});
 
 describe("auth gate and sync contract", () => {
   let app: Awaited<ReturnType<typeof buildApp>>;

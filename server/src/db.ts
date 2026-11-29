@@ -127,6 +127,13 @@ const MIGRATIONS: string[] = [
   -- File modification time the uploading browser reported; the recording-date
   -- fallback when the container carries no creation date.
   ALTER TABLE videos ADD COLUMN client_modified_at INTEGER;
+  `,
+  // 5: sessions revoked by an explicit logout (tokens are otherwise stateless).
+  `
+  CREATE TABLE revoked_sessions (
+    sid TEXT PRIMARY KEY,
+    expires_at INTEGER NOT NULL
+  );
   `
 ];
 

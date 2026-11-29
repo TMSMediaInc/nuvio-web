@@ -1,3 +1,5 @@
+> **Nuvio Web** (browser/PWA build with a home-video library, GPL-3.0 fork): see [README-web.md](README-web.md), [deploy/README.md](deploy/README.md) and [PLAN.md](PLAN.md).
+
 <div align="center">
 
   <img src="assets/brand/app_logo_wordmark.png" alt="Nuvio" width="300" />

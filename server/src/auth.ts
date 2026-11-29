@@ -32,12 +32,37 @@ declare module "fastify" {
 
 export class AuthService {
   readonly tokens: TokenService;
+  // Session ids invalidated by a logout. Tokens are stateless JWTs, so without this
+  // a cookie copied off a shared device would stay valid until it expired.
+  private readonly revoked = new Set<string>();
 
   constructor(
     private readonly config: Config,
     private readonly db: Db
   ) {
     this.tokens = new TokenService(config.SESSION_SECRET);
+    const now = Date.now();
+    this.db.prepare("DELETE FROM revoked_sessions WHERE expires_at <= ?").run(now);
+    for (const row of this.db.prepare("SELECT sid FROM revoked_sessions").all() as Array<{
+      sid: string;
+    }>) {
+      this.revoked.add(row.sid);
+    }
+  }
+
+  /** Invalidates one session (cookie and the token pair derived from it). */
+  revoke(sessionId: string, expiresAtMs?: number): void {
+    if (!sessionId) return;
+    const expiresAt =
+      expiresAtMs ?? Date.now() + this.config.SESSION_TTL_DAYS * 24 * 60 * 60 * 1000;
+    this.db
+      .prepare("INSERT OR REPLACE INTO revoked_sessions (sid, expires_at) VALUES (?, ?)")
+      .run(sessionId, expiresAt);
+    this.revoked.add(sessionId);
+  }
+
+  isRevoked(sessionId: string): boolean {
+    return this.revoked.has(sessionId);
   }
 
   get generation(): number {
@@ -85,12 +110,16 @@ export class AuthService {
         "access",
         this.generation
       );
-      if (claims) return { sessionId: claims.sid, via: "bearer" as const };
+      if (claims && !this.isRevoked(claims.sid)) {
+        return { sessionId: claims.sid, via: "bearer" as const };
+      }
     }
     const cookie = request.cookies?.[SESSION_COOKIE];
     if (cookie) {
       const claims = await this.tokens.verify(cookie, "session", this.generation);
-      if (claims) return { sessionId: claims.sid, via: "cookie" as const };
+      if (claims && !this.isRevoked(claims.sid)) {
+        return { sessionId: claims.sid, via: "cookie" as const };
+      }
     }
     return null;
   }
@@ -157,7 +186,8 @@ export async function registerAuth(app: FastifyInstance, config: Config, db: Db)
     return reply.redirect(next, 303);
   });
 
-  const logout = async (_request: FastifyRequest, reply: FastifyReply) => {
+  const logout = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (request.session) auth.revoke(request.session.sessionId);
     reply.clearCookie(SESSION_COOKIE, { path: "/" });
     return reply.redirect("/login", 303);
   };
