@@ -58,7 +58,20 @@ keep the LICENSE and attribution, the code stays GPL-3.0). Then, as root in the 
 REPO_URL=https://github.com/<you>/nuvio-web.git bash <(curl -fsSL https://raw.githubusercontent.com/<you>/nuvio-web/web/deploy/setup-lxc.sh)
 ```
 
-or clone first and run `bash /opt/nuvio-web/deploy/setup-lxc.sh`. The script installs Docker CE,
+or clone first and run `bash /opt/nuvio-web/deploy/setup-lxc.sh`.
+
+With a **private** repo the raw URL and the clone need credentials. Either make the repo public
+(the code is GPL-3.0 anyway) or give the container a read-only deploy key:
+
+```bash
+ssh-keygen -t ed25519 -N '' -f /root/.ssh/nuvio_deploy -C nuvio-ct      # on the container
+cat /root/.ssh/nuvio_deploy.pub                                         # paste into GitHub → repo → Settings → Deploy keys (read-only)
+printf 'Host github.com\n  IdentityFile /root/.ssh/nuvio_deploy\n' >> /root/.ssh/config
+git clone -b web git@github.com:<you>/nuvio-web.git /opt/nuvio-web
+bash /opt/nuvio-web/deploy/setup-lxc.sh
+```
+
+`update.sh` then pulls over the same key. The script installs Docker CE,
 git and rsync, creates `/data/nuvio` owned by uid 1000, clones the repo into `/opt/nuvio-web` and
 seeds `deploy/.env` with a random `SESSION_SECRET`.
 
