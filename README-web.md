@@ -57,7 +57,7 @@ The password is stored only as an argon2id hash in `deploy/.env`. To change it, 
 ```bash
 cd /opt/nuvio-web/deploy
 docker compose run --rm --no-deps app node server/dist/cli/hash-password.js   # type the new password
-nano .env            # paste the hash into NUVIO_PASSWORD_HASH=
+nano .env            # replace the NUVIO_PASSWORD_HASH='…' line with the printed one (keep the quotes)
 docker compose up -d # restart with the new hash
 ```
 

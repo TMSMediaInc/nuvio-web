@@ -22,11 +22,12 @@ if (!password) {
   console.error("No password given (pass it as an argument or on stdin).");
   process.exit(1);
 }
-console.log(
-  await argon2.hash(password, {
-    type: argon2.argon2id,
-    memoryCost: 65536,
-    timeCost: 3,
-    parallelism: 1
-  })
-);
+const hash = await argon2.hash(password, {
+  type: argon2.argon2id,
+  memoryCost: 65536,
+  timeCost: 3,
+  parallelism: 1
+});
+// Single quotes matter: docker compose would otherwise expand the `$` parts of
+// the hash as variables. Paste the whole line into deploy/.env.
+console.log(`NUVIO_PASSWORD_HASH='${hash}'`);

@@ -89,8 +89,9 @@ docker compose build # first build takes a few minutes (npm install + web bundle
 docker compose run --rm --no-deps app node server/dist/cli/hash-password.js
 ```
 
-Type the family password at the prompt, paste the printed hash into `NUVIO_PASSWORD_HASH=` in
-`.env`, then:
+Type the family password at the prompt. It prints a complete `NUVIO_PASSWORD_HASH='…'` line;
+replace the empty one in `.env` with it. The single quotes are required, because the hash
+contains `$` characters that docker compose would otherwise expand as variables. Then:
 
 ```bash
 docker compose up -d
