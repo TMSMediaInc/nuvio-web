@@ -520,3 +520,9 @@ MITM CA.
 
 Nothing in Phase 1 depends on 1, 4 or 5; I will start it on your OK and use the recommended
 defaults for 2, 3, 6 and 7 unless you say otherwise.
+
+Decided 2026-11-28: recommended defaults for all seven.
+
+8. **Exposure** (Phase 4): keep Cloudflare Tunnel (`COMPOSE_PROFILES=tunnel`) despite the
+   video clause in Cloudflare's terms; Caddy and Tailscale stay documented in
+   `deploy/README.md` as the fallback if Cloudflare ever sends a notice. Decided 2026-11-29.
