@@ -16,8 +16,16 @@ Recon was done on commit `fe66ef9` (v1.5.0, 2026-11-28), full history fetched.
 | 1 Web target        | done (`feat(web)` commit)     | `web/`, `js/platform/web/`, `scripts/package-web.mjs`                                                       |
 | 2 Backend           | done (`feat(server)` commit)  | `server/` (Fastify + TS), `Dockerfile`                                                                      |
 | 3 Uploads & library | done (`feat(library)` commit) | Home Videos screen, `server/src/lib/{uploads,jobs,processing}.ts`, `server/src/routes/{uploads,library}.ts` |
-| 4 Deployment        | next                          | `deploy/`                                                                                                   |
-| 5 Verify            | pending                       | README-web                                                                                                  |
+| 4 Deployment        | done (`feat(deploy)` commit)  | `deploy/` (compose with tunnel/caddy profiles, LXC setup, backup, update, README)                           |
+| 5 Verify            | next                          | README-web                                                                                                  |
+
+Phase 4 notes: `deploy/docker-compose.yml` runs the app plus an optional `cloudflared`
+(`COMPOSE_PROFILES=tunnel`) or `caddy` (`caddy`) service; Tailscale needs no profile. Cloudflare's
+own docs (checked 2026-11-29) say Tunnel public hostnames on free plans fall under the video
+restriction and only private (WARP) routes are exempt, so `deploy/README.md` documents the Caddy
+and Tailscale paths as the compliant choices. `backup.sh` snapshots SQLite through the container
+(`server/src/cli/backup-db.ts`) and rsyncs originals + thumbs; `update.sh` pulls and rebuilds; the
+upstream merge recipe is in the README. The image itself is still untested (no Docker locally).
 
 Phase 3 notes: uploads are resumable (≤40 MiB chunks, `PATCH /api/uploads/:id` with
 `Upload-Offset`, sessions kept 48 h under `DATA_PATH/uploads`); `complete` creates the video and

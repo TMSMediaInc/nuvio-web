@@ -1,0 +1,5 @@
+# Install with:  cp /opt/nuvio-web/deploy/nuvio-backup.cron /etc/cron.d/nuvio-backup
+# Runs the nightly backup at 03:15 and keeps a log you can check with `tail /var/log/nuvio-backup.log`.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+15 3 * * * root /opt/nuvio-web/deploy/backup.sh >> /var/log/nuvio-backup.log 2>&1

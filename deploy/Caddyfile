@@ -1,0 +1,10 @@
+# Caddy in front of Nuvio Web (profile "caddy"): automatic Let's Encrypt certificates.
+# Needs ports 80 and 443 forwarded to this host and a DNS-only (grey cloud) A/AAAA record.
+# Let's Encrypt does not require a contact e-mail; add `{ email you@example.com }` at the top if you want expiry notices.
+{$SITE_HOST} {
+	encode zstd gzip
+	reverse_proxy app:8080 {
+		# Stream relay/HLS responses as they are produced instead of buffering them.
+		flush_interval -1
+	}
+}

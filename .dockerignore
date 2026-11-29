@@ -12,3 +12,6 @@ phase1-screenshots
 *.wgt
 *.ipk
 *.zip
+web/web.env
+deploy/.env
+deploy/caddy-data

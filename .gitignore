@@ -25,3 +25,6 @@ store-assets/
 web/web.env
 web/dev-fixtures/media/
 dist-web/
+
+# Deployment secrets and local overrides
+deploy/.env

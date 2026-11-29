@@ -1,0 +1,75 @@
+# Nuvio Web on the Proxmox host. Copy .env.example to .env first (see deploy/README.md).
+#
+#   docker compose up -d                      # app only (reach it through Tailscale or your own proxy)
+#   COMPOSE_PROFILES=tunnel docker compose up -d   # app + Cloudflare Tunnel
+#   COMPOSE_PROFILES=caddy  docker compose up -d   # app + Caddy with Let's Encrypt (ports 80/443 forwarded)
+#
+# COMPOSE_PROFILES can also live in .env so plain `docker compose up -d` does the right thing.
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: nuvio-web:local
+    container_name: nuvio-web
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_PATH: /data
+      WEB_DIST_PATH: /app/dist-web
+    volumes:
+      # Originals, converted copies, thumbnails, uploads in flight and the SQLite DB.
+      - ${DATA_DIR:-/data/nuvio}:/data
+    ports:
+      # Loopback only: the tunnel/Caddy reach the container over the compose network,
+      # and `tailscale serve` or an existing reverse proxy on the host use 127.0.0.1:8080.
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    # Intel/AMD GPU transcoding (FFMPEG_HWACCEL=vaapi): pass the render node through.
+    # devices:
+    #   - /dev/dri:/dev/dri
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  cloudflared:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest
+    container_name: nuvio-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      app:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    profiles: ["caddy"]
+    image: caddy:2
+    container_name: nuvio-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_HOST: ${SITE_HOST:-watch.example.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:

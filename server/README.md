@@ -5,6 +5,9 @@ shared-password login, the home-video add-on and media files, the add-on
 proxy and stream relay, the plugin HTTP egress, and a Supabase-compatible
 sync subset that stock Nuvio TV apps can also talk to.
 
+Production deployment (Docker, Proxmox, Cloudflare Tunnel/Caddy/Tailscale, backups) is
+described in [`deploy/README.md`](../deploy/README.md).
+
 ## Run locally
 
 ```bash
