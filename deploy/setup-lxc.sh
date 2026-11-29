@@ -3,7 +3,8 @@
 # installs Docker CE + compose plugin, git and rsync, creates the data directory and
 # seeds deploy/.env. Safe to re-run. Run as root:
 #   bash setup-lxc.sh            (from a clone)        or
-#   curl -fsSL <raw url of this file> | bash
+#   apt-get update && apt-get install -y curl   # the Debian template has no curl
+#   bash <(curl -fsSL <raw url of this file>)
 set -euo pipefail
 
 REPO_URL="${REPO_URL:-}"                 # e.g. https://github.com/<you>/nuvio-web.git (set when piping via curl)

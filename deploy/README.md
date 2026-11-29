@@ -52,7 +52,12 @@ A Debian 12 (bookworm) unprivileged LXC is enough; a VM works the same way if yo
 ## 2. Install
 
 Push the `web` branch to a Git remote the server can reach (a private GitHub repo is fine;
-keep the LICENSE and attribution, the code stays GPL-3.0). Then, as root in the container:
+keep the LICENSE and attribution, the code stays GPL-3.0). The Debian template has no `curl`,
+so as root in the container:
+
+```bash
+apt-get update && apt-get install -y curl
+```
 
 ```bash
 REPO_URL=https://github.com/<you>/nuvio-web.git bash <(curl -fsSL https://raw.githubusercontent.com/<you>/nuvio-web/web/deploy/setup-lxc.sh)
