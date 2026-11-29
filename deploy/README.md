@@ -85,6 +85,7 @@ seeds `deploy/.env` with a random `SESSION_SECRET`.
 ```bash
 cd /opt/nuvio-web/deploy
 nano .env            # PUBLIC_URL, COMPOSE_PROFILES, TUNNEL_TOKEN or SITE_HOST, BACKUP_DEST
+./import-official-env.sh   # Nuvio cloud settings (backend URL, keys) from the official release
 docker compose build # first build takes a few minutes (npm install + web bundle)
 docker compose run --rm --no-deps app node server/dist/cli/hash-password.js
 ```
@@ -101,6 +102,13 @@ curl -s http://127.0.0.1:8080/healthz      # {"ok":true}
 
 `.env` is read by both compose and the app container, so one file holds everything. It is
 git-ignored; `chmod 600` it.
+
+`import-official-env.sh` downloads the current official Tizen package from the NuvioMedia
+GitHub release, reads its `nuvio.env.js` (backend URL, publishable key, TMDB/Trakt/SIMKL client
+ids) and appends those values to `.env`; the server hands them to the app as `/nuvio.env.js`.
+That is what makes the web build sign in to a normal Nuvio account (`NUVIO_WEB_SYNC=cloud`).
+Re-run it after an upstream release if sign-in or metadata stops working, then
+`docker compose up -d`.
 
 ## 4. Expose it
 
@@ -280,13 +288,14 @@ scripts) keeps working untouched, so the fork can still produce TV builds.
 
 ## Files
 
-| File                 | Purpose                                                             |
-| -------------------- | ------------------------------------------------------------------- |
-| `docker-compose.yml` | `app` + optional `cloudflared` (`tunnel`) and `caddy` profiles      |
-| `.env.example`       | Every setting with its default; copy to `.env`                      |
-| `Caddyfile`          | Reverse proxy + automatic certificates for the `caddy` profile      |
-| `setup-lxc.sh`       | Debian install script (Docker CE, data dir, clone, seed `.env`)     |
-| `backup.sh`          | Nightly backup (SQLite snapshot + originals + thumbs → second disk) |
-| `nuvio-backup.cron`  | Cron entry for `backup.sh`                                          |
-| `update.sh`          | Pull, rebuild, restart, health check                                |
-| `verify.sh`          | Post-deploy checklist with curl proofs                              |
+| File                     | Purpose                                                              |
+| ------------------------ | -------------------------------------------------------------------- |
+| `docker-compose.yml`     | `app` + optional `cloudflared` (`tunnel`) and `caddy` profiles       |
+| `.env.example`           | Every setting with its default; copy to `.env`                       |
+| `Caddyfile`              | Reverse proxy + automatic certificates for the `caddy` profile       |
+| `setup-lxc.sh`           | Debian install script (Docker CE, data dir, clone, seed `.env`)      |
+| `backup.sh`              | Nightly backup (SQLite snapshot + originals + thumbs → second disk)  |
+| `nuvio-backup.cron`      | Cron entry for `backup.sh`                                           |
+| `update.sh`              | Pull, rebuild, restart, health check                                 |
+| `verify.sh`              | Post-deploy checklist with curl proofs                               |
+| `import-official-env.sh` | Copies the Nuvio cloud settings from an official release into `.env` |

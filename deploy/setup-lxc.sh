@@ -20,7 +20,7 @@ fi
 echo "==> Packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq ca-certificates curl git rsync gnupg >/dev/null
+apt-get install -y -qq ca-certificates curl git rsync gnupg unzip python3 >/dev/null
 
 if ! command -v docker >/dev/null 2>&1; then
   echo "==> Docker CE (official apt repository)"

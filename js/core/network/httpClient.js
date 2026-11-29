@@ -240,9 +240,13 @@ export async function httpRequest(url, options = {}) {
         const fetchInit = {
           ...fetchOptions,
           method,
+          // The Nuvio backend answers CORS with a wildcard origin, which browsers
+          // reject for credentialed requests; only same-origin calls carry cookies.
           credentials:
             fetchOptions.credentials ||
-            (shouldSendWebCredentials(resolveWebProxyUrl(url)) ? "include" : "omit"),
+            (!isSupabaseBackendRequest(url) && shouldSendWebCredentials(resolveWebProxyUrl(url))
+              ? "include"
+              : "omit"),
           headers,
           ...(requestSignal ? { signal: requestSignal } : {})
         };

@@ -29,7 +29,7 @@ import { warmStreamingLibs } from "./runtime/loadStreamingLibs.js";
 import { runAfterFirstHomePaint } from "./runtime/startupScheduler.js";
 import { Platform } from "./platform/index.js";
 import { getWebConfig } from "./platform/web/webConfig.js";
-import { seedWebSession } from "./platform/web/webSession.js";
+import { isCloudSyncMode, resetLocalSyncState, seedWebSession } from "./platform/web/webSession.js";
 import { TizenCapabilities } from "./platform/tizen/tizenCapabilities.js";
 import { PluginServiceClient } from "./platform/pluginServiceClient.js";
 import {
@@ -876,10 +876,12 @@ async function bootstrapApp() {
       ProfileSyncService.clearCachedProfileLockStates();
       Router.routes?.home?.resetForSignOut?.();
       hasSelectedProfileThisSession = false;
-      // The web target has no Nuvio cloud account: the server's own password
-      // gate already ran, so go straight to the profile picker as a guest.
+      // Web target in local mode has no Nuvio cloud account: the server's own
+      // password gate already ran, so go straight to the profile picker as a
+      // guest. In cloud mode the stock TV-login screen is shown, like on a TV.
       const shouldBypassQr =
-        Platform.isWeb() || Boolean(LocalStore.get(GUEST_QR_BYPASS_KEY, false));
+        (Platform.isWeb() && !isCloudSyncMode()) ||
+        Boolean(LocalStore.get(GUEST_QR_BYPASS_KEY, false));
       if (isSignedOutRouteAllowed()) {
         return;
       }
@@ -942,8 +944,10 @@ async function bootstrapApp() {
   });
 
   markBootStage("Checking authentication");
-  // Web target: trade the server's session cookie for sync tokens first, so
-  // the upstream auth/sync services see an authenticated session.
+  // Web target, local mode: trade the server's session cookie for sync tokens
+  // first, so the upstream auth/sync services see an authenticated session.
+  // Cloud mode boots exactly like a TV (after dropping any local-mode state).
+  resetLocalSyncState();
   await seedWebSession();
   await AuthManager.bootstrap();
   // Party toasts and the party availability request can wait for Home.
@@ -955,6 +959,7 @@ async function bootstrapAddonRemoteMode() {
   // is hosted by nuvio.tv with its strings in place): load the translations.
   if (Platform.isWeb()) {
     await I18n.init();
+    resetLocalSyncState();
     await seedWebSession();
   }
   await renderAddonRemotePage();

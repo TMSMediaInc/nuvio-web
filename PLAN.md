@@ -538,3 +538,8 @@ Decided 2026-11-28: recommended defaults for all seven.
 8. **Exposure** (Phase 4): keep Cloudflare Tunnel (`COMPOSE_PROFILES=tunnel`) despite the
    video clause in Cloudflare's terms; Caddy and Tailscale stay documented in
    `deploy/README.md` as the fallback if Cloudflare ever sends a notice. Decided 2026-11-29.
+9. **Sync backend** (after deployment): the user wants the real Nuvio experience, so the web
+   build signs in to the Nuvio cloud account with the stock TV-login flow (`NUVIO_WEB_SYNC=cloud`,
+   official backend settings imported from the release package by
+   `deploy/import-official-env.sh`). The Phase 2 account-less sync stays available as
+   `NUVIO_WEB_SYNC=local`. Decided 2026-11-29.

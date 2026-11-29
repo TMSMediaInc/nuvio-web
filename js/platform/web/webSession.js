@@ -11,8 +11,33 @@ import { ServerConfigurationStore } from "../../data/local/serverConfigurationSt
 
 let seedPromise = null;
 
+/** True when the web build signs in to the Nuvio cloud account like the TV apps. */
+export function isCloudSyncMode() {
+  return Platform.isWeb() && getWebConfig().syncMode === "cloud";
+}
+
+/**
+ * Cloud mode on a browser that previously ran local mode: drop the "custom
+ * server" configuration that pointed at this origin and the tokens it issued,
+ * so AuthManager boots against the official backend instead.
+ */
+export function resetLocalSyncState() {
+  if (!isCloudSyncMode()) {
+    return false;
+  }
+  const active = ServerConfigurationStore.getActive();
+  const origin = String(globalThis.location?.origin || "").toLowerCase();
+  const backend = String(active?.backendUrl || "").toLowerCase();
+  if (active?.isCustom && origin && backend.startsWith(origin)) {
+    ServerConfigurationStore.useOfficial();
+    SessionStore.clear();
+    return true;
+  }
+  return false;
+}
+
 export function seedWebSession() {
-  if (!Platform.isWeb()) {
+  if (!Platform.isWeb() || isCloudSyncMode()) {
     return Promise.resolve(false);
   }
   const { sessionUrl } = getWebConfig();

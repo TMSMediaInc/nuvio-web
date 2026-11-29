@@ -61,10 +61,51 @@ const schema = z.object({
   ALLOW_PRIVATE_TARGETS: booleanish,
   LOG_LEVEL: z.string().default("info"),
   // Non-secret "apikey" the Nuvio client sends on sync requests.
-  SYNC_PUBLISHABLE_KEY: z.string().default("nuvio-web")
+  SYNC_PUBLISHABLE_KEY: z.string().default("nuvio-web"),
+  // cloud: the app signs in to the Nuvio cloud account (stock TV-login flow) and
+  // syncs add-ons, plugins, profiles and progress there, like the TV apps.
+  // local: account-less sync against this server only (Phase 2 behaviour).
+  NUVIO_WEB_SYNC: z.enum(["cloud", "local"]).default("cloud")
 });
 
+// Upstream runtime settings (the keys of NuvioTVSmart's local.properties). The
+// official values live in every official release package; deploy/import-official-env.sh
+// copies them into deploy/.env and the server serves them to the app as nuvio.env.js.
+export const UPSTREAM_ENV_KEYS = [
+  "NUVIO_SUPABASE_URL",
+  "NUVIO_SUPABASE_ANON_KEY",
+  "NUVIO_SUPABASE_FALLBACK_URL",
+  "TV_LOGIN_WEB_BASE_URL",
+  "DEVICE_LOGIN_WEB_BASE_URL",
+  "YOUTUBE_PROXY_URL",
+  "TRAILER_API_URL",
+  "INTRODB_API_URL",
+  "IMDB_RATINGS_API_BASE_URL",
+  "AVATAR_PUBLIC_BASE_URL",
+  "UNIQUE_CONTRIBUTIONS_BASE_URL",
+  "SUPPORTERS_API_BASE_URL",
+  "SUPPORT_URL",
+  "SPONSOR_NAMES",
+  "TMDB_API_KEY",
+  "TRAKT_CLIENT_ID",
+  "TRAKT_CLIENT_SECRET",
+  "SIMKL_CLIENT_ID",
+  "MDBLIST_CLIENT_ID",
+  "SIMKL_APP_NAME",
+  "PREMIUMIZE_CLIENT_ID"
+] as const;
+
+export function upstreamEnv(env: NodeJS.ProcessEnv = process.env): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of UPSTREAM_ENV_KEYS) {
+    const value = String(env[key] ?? "").trim();
+    if (value) out[key] = value;
+  }
+  return out;
+}
+
 export type Config = z.infer<typeof schema> & {
+  upstreamEnv: Record<string, string>;
   videoStoragePath: string;
   uploadsPath: string;
   dbPath: string;
@@ -82,6 +123,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const here = path.dirname(fileURLToPath(import.meta.url));
   return {
     ...base,
+    upstreamEnv: upstreamEnv(env),
     videoStoragePath: base.VIDEO_STORAGE_PATH || path.join(base.DATA_PATH, "videos"),
     uploadsPath: path.join(base.DATA_PATH, "uploads"),
     dbPath: path.join(base.DATA_PATH, "db", "nuvio.sqlite"),

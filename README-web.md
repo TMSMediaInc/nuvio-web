@@ -7,9 +7,19 @@ This file is the day-to-day guide; [deploy/README.md](deploy/README.md) covers t
 
 ## Signing in
 
-Open the site, type the family password, done. The browser stays signed in for 30 days
-("Remember me") or until the tab's cookies are cleared. On a borrowed device use
-Settings → **Log out of Nuvio Web**, which also invalidates that session on the server.
+Two doors, like a TV in a locked house:
+
+1. **The family password** opens the site. The browser stays signed in for 30 days ("Remember
+   me") or until the tab's cookies are cleared. On a borrowed device use Settings → **Log out of
+   Nuvio Web**, which also invalidates that session on the server.
+2. **Your Nuvio account**, exactly as on a TV: the app shows a short code and a QR. Press
+   **Open the sign-in page** (or scan the QR with your phone), sign in at nuvio.tv with your
+   normal email and password, enter the code, and the app picks up your account within a few
+   seconds. Your add-ons, plugins, profiles, collections and watch progress then sync with every
+   other Nuvio device. Sign out of the account from Settings → Account, as on a TV.
+
+Each family member can use their own Nuvio account on their own device; the family password is
+only the lock on the door.
 
 Install it as an app for a full-screen, dock/home-screen experience:
 
@@ -70,10 +80,10 @@ the restart; every existing cookie and token becomes invalid.
 Nuvio's own add-on and plugin systems work unchanged; only torrent/magnet streams are refused
 with "This stream type isn't supported in the browser".
 
-- **Add-ons** (Stremio-style catalogs, subtitles, direct streams): Settings → Content & Discovery
-  → **Addons** → Manage add-ons. Paste a manifest URL, Save. The Home Videos add-on is pinned
-  first and cannot be removed. Cinemeta and OpenSubtitles come preinstalled; remove them if you
-  only want family content on the Home screen.
+- **Add-ons** (Stremio-style catalogs, subtitles, direct streams): the ones on your Nuvio
+  account appear automatically once you sign in; manage them at nuvio.tv/account or under
+  Settings → Content & Discovery → **Addons**. The Home Videos add-on is pinned first on this
+  site and cannot be removed; it is not pushed to your other devices.
 - **Plugins** (scraper repositories): Settings → Content & Discovery → **Plugins** → paste the
   repository URL → Add. Each provider has a **Test** button. Plugin code runs inside a sandbox in
   the browser; its network requests go through the server, which only allows public hosts on
@@ -110,7 +120,7 @@ wide screens. The browser's own back button follows Nuvio's navigation.
 - Browsers cannot play torrents, so those streams are listed greyed out.
 - Safari (macOS and iOS) cannot play MKV directly; such streams take the HLS relay path, which
   transcodes while you watch.
-- One shared account: profiles exist (Settings → Profiles), but there is no per-person login.
+- The family password is shared; Nuvio accounts and profiles are per person, as on a TV.
 - Uploads over 20 GB per file are refused (`UPLOAD_MAX_BYTES` on the server).
 
 ## Licence

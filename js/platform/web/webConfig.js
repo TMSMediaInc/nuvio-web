@@ -31,6 +31,9 @@ export function getWebConfig() {
     relayUrl: readString(raw.NUVIO_WEB_RELAY_URL).replace(/\/+$/, ""),
     pluginFetchUrl: readString(raw.NUVIO_WEB_PLUGIN_FETCH_URL).replace(/\/+$/, ""),
     sessionUrl: readString(raw.NUVIO_WEB_SESSION_URL),
+    // "cloud": stock Nuvio account sign-in and sync; "local": account-less sync
+    // against the Nuvio Web server (the default for dev builds without a mode).
+    syncMode: readString(raw.NUVIO_WEB_SYNC_MODE).toLowerCase() === "cloud" ? "cloud" : "local",
     logoutUrl: readString(raw.NUVIO_WEB_LOGOUT_URL),
     builtInAddonUrls: readList(raw.NUVIO_WEB_BUILTIN_ADDON_URLS),
     updateCheck: readBoolean(raw.NUVIO_WEB_UPDATE_CHECK, false)

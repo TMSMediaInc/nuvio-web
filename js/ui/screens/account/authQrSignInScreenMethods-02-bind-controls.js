@@ -5,6 +5,7 @@ export function createAuthQrSignInScreenMethods02() {
   const {
     Platform,
     Router,
+    ScreenUtils,
     QrLoginService,
     LocalStore,
     I18n,
@@ -192,6 +193,22 @@ export function createAuthQrSignInScreenMethods02() {
       codeText.innerText = I18n.t("auth.qr.codeLabel", {
         code: displayCode || code || ""
       });
+      // Web target: the "TV" is a browser, so the sign-in page can simply be
+      // opened in a new tab on the same device instead of scanning the code.
+      if (Platform.isWeb() && content && this.container) {
+        let link = this.container.querySelector("#qr-open-link");
+        if (!link) {
+          link = document.createElement("a");
+          link.id = "qr-open-link";
+          link.className = "qr-action-btn qr-action-btn-primary qr-open-link focusable";
+          link.target = "_blank";
+          link.rel = "noopener";
+          codeText.insertAdjacentElement("afterend", link);
+          ScreenUtils.indexFocusables(this.container);
+        }
+        link.href = content;
+        link.textContent = I18n.t("auth_qr_open_link_web", {}, { fallback: "Open the sign-in page" });
+      }
       this.startCountdown(expiresAt);
     },
     clearQr() {
