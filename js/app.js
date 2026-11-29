@@ -29,6 +29,7 @@ import { warmStreamingLibs } from "./runtime/loadStreamingLibs.js";
 import { runAfterFirstHomePaint } from "./runtime/startupScheduler.js";
 import { Platform } from "./platform/index.js";
 import { getWebConfig } from "./platform/web/webConfig.js";
+import { seedWebSession } from "./platform/web/webSession.js";
 import { TizenCapabilities } from "./platform/tizen/tizenCapabilities.js";
 import { PluginServiceClient } from "./platform/pluginServiceClient.js";
 import {
@@ -941,13 +942,29 @@ async function bootstrapApp() {
   });
 
   markBootStage("Checking authentication");
+  // Web target: trade the server's session cookie for sync tokens first, so
+  // the upstream auth/sync services see an authenticated session.
+  await seedWebSession();
   await AuthManager.bootstrap();
   // Party toasts and the party availability request can wait for Home.
   runAfterFirstHomePaint(() => installPartyEffects());
 }
 
 async function bootstrapAddonRemoteMode() {
+  // On the web target this page is served by our own server (the TV version
+  // is hosted by nuvio.tv with its strings in place): load the translations.
+  if (Platform.isWeb()) {
+    await I18n.init();
+    await seedWebSession();
+  }
   await renderAddonRemotePage();
+  if (Platform.isWeb()) {
+    const back = document.createElement("a");
+    back.href = "/";
+    back.className = "addon-remote-back-link";
+    back.textContent = "\u2190 Back to Nuvio";
+    document.body.prepend(back);
+  }
   appShellRendered = true;
 }
 

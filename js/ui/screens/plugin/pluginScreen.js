@@ -32,6 +32,10 @@ const PHONE_MANAGER_URL = "https://nuvio.tv/account?tab=addons";
 const ADDONS_ROUTE_ENTER_DURATION_MS = 350;
 
 async function getPhoneManagerUrl() {
+  // The web target serves the add-on manager page itself.
+  if (Platform.isWeb()) {
+    return `${globalThis.location?.origin || ""}/?addonsRemote=1`;
+  }
   return PHONE_MANAGER_URL;
 }
 
@@ -210,6 +214,10 @@ export const PluginScreen = {
     }
 
     this.actionMap.set("manage_from_phone", async () => {
+      if (Platform.isWeb()) {
+        globalThis.location?.assign?.(await getPhoneManagerUrl());
+        return;
+      }
       await this.openQrOverlay();
     });
     this.actionMap.set("reorder_home_catalogs", async () => {
@@ -260,17 +268,22 @@ export const PluginScreen = {
                      tabindex="-1">
                   <span class="addons-large-row-icon material-icons" aria-hidden="true">qr_code_2</span>
                   <span class="addons-large-row-copy">
-                    <strong>${escapeHtml(t("addon_manage_from_phone_title", "Manage from phone"))}</strong>
+                    <strong>${escapeHtml(Platform.isWeb() ? t("addon_manage_web_title", "Manage add-ons") : t("addon_manage_from_phone_title", "Manage from phone"))}</strong>
                     <small>${escapeHtml(
-                      this.model.isEssential
+                      Platform.isWeb()
                         ? t(
-                            "addon_manage_addons_only_from_phone_subtitle",
-                            "Scan a QR code to install or remove add-ons from your phone"
+                            "addon_manage_web_subtitle",
+                            "Add, remove and reorder add-ons, catalogs and collections"
                           )
-                        : t(
-                            "addon_manage_from_phone_subtitle",
-                            "Scan a QR code to manage addons, catalogs, and collections from your phone"
-                          )
+                        : this.model.isEssential
+                          ? t(
+                              "addon_manage_addons_only_from_phone_subtitle",
+                              "Scan a QR code to install or remove add-ons from your phone"
+                            )
+                          : t(
+                              "addon_manage_from_phone_subtitle",
+                              "Scan a QR code to manage addons, catalogs, and collections from your phone"
+                            )
                     )}</small>
                   </span>
                   <span class="addons-large-row-tail-group">

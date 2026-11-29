@@ -243,6 +243,35 @@ export function createPlayerScreenMethods42() {
             return null;
           }
         }
+        if (Environment.isWeb() && /^https?:\/\//i.test(original)) {
+          // A browser cannot read most subtitle hosts directly (no CORS). The
+          // Nuvio Web server fetches, decodes and converts them to WebVTT at
+          // the same-origin /subtitles.vtt?from= endpoint, as the TV companion
+          // service does for AVPlay.
+          try {
+            const proxied = await fetch(`/subtitles.vtt?from=${encodeURIComponent(original)}`, {
+              credentials: "same-origin",
+              ...(requestController ? { signal: requestController.signal } : {})
+            });
+            if (!proxied.ok) {
+              throw new Error(`Subtitle proxy failed with HTTP ${proxied.status}`, {
+                cause: directError
+              });
+            }
+            return {
+              body: sanitizeSubtitleMojibake(await proxied.text()),
+              sourceUrl: original,
+              contentType: "text/vtt; charset=utf-8",
+              resolvedUrl: original
+            };
+          } catch (proxyError) {
+            console.warn("web subtitle proxy failed", {
+              subtitleUrl: original,
+              directError: directError?.message || String(directError || ""),
+              proxyError: proxyError?.message || String(proxyError || "")
+            });
+          }
+        }
         throw directError;
       } finally {
         if (requestTimeoutId) {

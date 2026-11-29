@@ -2,6 +2,7 @@ import { Platform } from "./index.js";
 import { TizenCapabilities } from "./tizen/tizenCapabilities.js";
 import { TizenPluginService } from "./tizen/tizenPluginService.js";
 import { WebOsPluginService } from "./webos/webosPluginService.js";
+import { WebPluginService } from "./web/webPluginService.js";
 import {
   normalizePluginHeaders,
   validatePluginFetchRequest
@@ -36,6 +37,9 @@ export const PLUGIN_PROTOCOL_VERSION = 1;
 function serviceForPlatform() {
   if (Platform.isTizen()) return TizenPluginService;
   if (Platform.isWebOS()) return WebOsPluginService;
+  // Web target: the Nuvio Web server is the fetch transport when the build
+  // was given NUVIO_WEB_PLUGIN_FETCH_URL (see js/platform/web/webConfig.js).
+  if (Platform.isWeb() && WebPluginService.isAvailable()) return WebPluginService;
   return null;
 }
 
@@ -456,7 +460,9 @@ export const PluginServiceClient = {
         throw new Error(TIZEN_PLUGIN_UNSUPPORTED_DETAIL);
       }
       ensureLifecycleMonitorRunning();
-      if (Platform.isBrowser()) {
+      // A browser with the web plugin transport takes the service path below;
+      // without it the page-fetch runtime stays opt-in, as before.
+      if (Platform.isBrowser() && !serviceForPlatform()) {
         if (globalThis.__NUVIO_ALLOW_BROWSER_PLUGIN_RUNTIME__ !== true)
           throw new Error("Plugin execution is TV-only");
         const result = await directBrowserFetch(request);

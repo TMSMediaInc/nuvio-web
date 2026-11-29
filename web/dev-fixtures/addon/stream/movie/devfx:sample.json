@@ -1,4 +1,47 @@
-{ "streams": [
-  { "name": "Dev", "title": "Direct MP4 · 720p", "url": "http://localhost:4174/dev/media/sample.mp4", "behaviorHints": { "filename": "sample.mp4" } },
-  { "name": "Dev", "title": "Torrent (unsupported here)", "infoHash": "0123456789abcdef0123456789abcdef01234567", "fileIdx": 0 }
-] }
+{
+  "streams": [
+    {
+      "name": "Dev",
+      "title": "Direct MP4 \u00b7 720p",
+      "url": "http://localhost:4174/dev/media/sample.mp4",
+      "behaviorHints": {
+        "filename": "sample.mp4"
+      }
+    },
+    {
+      "name": "Dev",
+      "title": "MP4 with Referer header (relay passthrough)",
+      "url": "http://localhost:4174/dev/media/sample.mp4",
+      "behaviorHints": {
+        "filename": "sample.mp4",
+        "proxyHeaders": {
+          "request": {
+            "Referer": "https://example.com/embed?x=1&d=2"
+          }
+        }
+      }
+    },
+    {
+      "name": "Dev",
+      "title": "MKV mpeg2/ac3 (relay HLS transcode)",
+      "url": "http://localhost:4174/dev/media/sample-transcode.mkv",
+      "behaviorHints": {
+        "filename": "sample-transcode.mkv"
+      }
+    },
+    {
+      "name": "Dev",
+      "title": "MKV h264/aac (relay remux)",
+      "url": "http://localhost:4174/dev/media/sample-remux.mkv",
+      "behaviorHints": {
+        "filename": "sample-remux.mkv"
+      }
+    },
+    {
+      "name": "Dev",
+      "title": "Torrent (unsupported here)",
+      "infoHash": "0123456789abcdef0123456789abcdef01234567",
+      "fileIdx": 0
+    }
+  ]
+}

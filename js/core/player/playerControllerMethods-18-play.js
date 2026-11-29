@@ -278,6 +278,16 @@ export function createPlayerControllerMethods18() {
           }
         }
         playbackUrl = String(proxyResult?.url || requestedUrl).trim() || requestedUrl;
+        if (proxyResult?.sourceType && proxyResult.sourceType !== sourceType) {
+          // The web relay decided to remux or transcode: the delivered stream
+          // is a different container than the add-on advertised.
+          sourceType = proxyResult.sourceType;
+          preferredEngine = forceEngine || this.choosePlaybackEngine(playbackUrl, sourceType, itemType);
+          await this.ensureAdaptiveLibrariesForSource(sourceType, preferredEngine);
+          if (!this.isPlaybackRequestActive(playToken, requestedUrl)) {
+            return;
+          }
+        }
         if (proxyResult?.proxied) {
           routedThroughLocalProxy = true;
           this.currentPlaybackUrl = playbackUrl;

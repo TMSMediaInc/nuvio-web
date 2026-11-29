@@ -3099,6 +3099,10 @@
     <string name="player_error_browser_stream_unsupported">This stream type isn\'t supported in the browser.</string>
     <string name="stream_browser_unsupported_badge">Not supported in the browser</string>
     <string name="player_web_muted">Muted</string>
+    <string name="settings_web_logout">Log out of Nuvio Web</string>
+    <string name="addon_manage_web_title">Manage add-ons</string>
+    <string name="addon_manage_web_subtitle">Add, remove and reorder add-ons, catalogs and collections</string>
+    <string name="settings_web_logout_subtitle">Return to the family password screen on this browser.</string>
     <string name="player_web_unmuted">Sound on</string>
     <string name="player_tizen_mkv_subtitles_unavailable">Embedded MKV subtitles are not exposed by this TV's web player.</string>
     <string name="player_tizen_mkv_audio_unavailable">Embedded MKV audio tracks are not exposed by this TV's web player.</string>

@@ -1,5 +1,8 @@
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
+import { Platform } from "../../../platform/index.js";
+import { getWebConfig } from "../../../platform/web/webConfig.js";
+import { logoutWebSession } from "../../../platform/web/webSession.js";
 
 export function createSettingsScreenMethods04() {
   const { Router, AuthManager, renderLoadingIndicator, SECTION_META, ROW_ICONS, t, escapeHtml, iconSvg } = internals;
@@ -40,6 +43,26 @@ export function createSettingsScreenMethods04() {
       const signedIn = model.authState === "authenticated";
       const loading = model.authState === "loading";
       this.actionMap.set("account:signin", () => Router.navigate("authQrSignIn"));
+      // Web target: the session belongs to the Nuvio Web server (family
+      // password), so "sign out" means leaving that session, not the cloud one.
+      const webLogout = Platform.isWeb() && Boolean(getWebConfig().logoutUrl);
+      this.actionMap.set("account:weblogout", () => {
+        this.openOptionDialog({
+          title: t("settings_web_logout", {}, "Log out of Nuvio Web"),
+          message: t("settings_web_logout_subtitle", {}, "Return to the family password screen on this browser."),
+          options: [
+            { id: "cancel", labelKey: "action_cancel", label: "Cancel" },
+            { id: "confirm", labelKey: "settings_web_logout", label: "Log out" }
+          ],
+          selectedId: "cancel",
+          returnFocusKey: "account:weblogout",
+          dialogClassName: "settings-account-signout-dialog",
+          onSelect: async (option) => {
+            if (option.id !== "confirm") return;
+            await logoutWebSession();
+          }
+        });
+      });
       this.actionMap.set("account:signout", () => {
         this.openOptionDialog({
           title: t("account_sign_out_confirm_title", {}, "Sign out?"),
@@ -105,7 +128,7 @@ export function createSettingsScreenMethods04() {
                       ? this.renderAccountSyncOverviewLoading()
                       : ""
                 }
-                ${this.renderAccountSignOutButton()}
+                ${webLogout ? this.renderAccountWebLogoutButton() : this.renderAccountSignOutButton()}
               `
                   : ""
               }
@@ -144,6 +167,17 @@ export function createSettingsScreenMethods04() {
                   data-role="action">
             <span class="settings-account-signout-icon material-icons" aria-hidden="true">logout</span>
             <span class="settings-account-signout-label">${escapeHtml(t("account_sign_out", {}, "Sign Out"))}</span>
+          </button>
+        `;
+    },
+    renderAccountWebLogoutButton() {
+      return `
+          <button class="settings-account-signout-button settings-content-focusable focusable"
+                  data-zone="content"
+                  ${this.registerAction("account:weblogout", this.actionMap.get("account:weblogout"))}
+                  data-role="action">
+            <span class="settings-account-signout-icon material-icons" aria-hidden="true">logout</span>
+            <span class="settings-account-signout-label">${escapeHtml(t("settings_web_logout", {}, "Log out of Nuvio Web"))}</span>
           </button>
         `;
     },

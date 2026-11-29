@@ -1,0 +1,14 @@
+.git
+node_modules
+server/node_modules
+server/dist
+server/data
+server/.env
+dist
+dist-web
+.cache
+web/dev-fixtures/media
+phase1-screenshots
+*.wgt
+*.ipk
+*.zip

@@ -38,3 +38,26 @@ export function resolveWebProxyUrl(url) {
   }
   return `${getWebConfig().proxyUrl}${encodeURIComponent(String(url))}`;
 }
+
+// Requests to the Nuvio Web server itself (its own API, the pinned add-on, the
+// proxy) must carry the session cookie; everything else stays credential-free.
+export function shouldSendWebCredentials(url) {
+  if (!Platform.isWeb()) {
+    return false;
+  }
+  const value = String(url || "");
+  if (!value) {
+    return false;
+  }
+  if (value.startsWith("/") && !value.startsWith("//")) {
+    return true;
+  }
+  try {
+    return (
+      new URL(value, globalThis.location?.href || "http://localhost/").origin ===
+      globalThis.location?.origin
+    );
+  } catch (_) {
+    return false;
+  }
+}

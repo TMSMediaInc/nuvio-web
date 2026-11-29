@@ -1,6 +1,7 @@
 import { isBackEvent, normalizeKeyEvent } from "../sharedKeys.js";
 import { installTitanRemote, isTitanOsUserAgent } from "../titanRemote.js";
 import { installWebWakeLock } from "../web/webWakeLock.js";
+import { installWebFetchCredentials } from "../web/webFetchCredentials.js";
 
 const BACK_KEY_CODES = [461, 10009, 27, 8];
 
@@ -45,6 +46,7 @@ export const browserAdapter = {
       installTitanRemote();
     }
     applyWebRootClasses();
+    installWebFetchCredentials();
   },
 
   exitApp() {

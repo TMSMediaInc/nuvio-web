@@ -1,5 +1,6 @@
 import { Platform } from "../../platform/index.js";
 import { TizenCapabilities } from "../../platform/tizen/tizenCapabilities.js";
+import { getWebConfig } from "../../platform/web/webConfig.js";
 
 export const PLUGIN_QUOTAS = Object.freeze({
   modern: Object.freeze({
@@ -86,11 +87,28 @@ function snapshotFields(
   };
 }
 
+// The web target runs plugins when the Nuvio Web server provides the fetch
+// transport (NUVIO_WEB_PLUGIN_FETCH_URL). TV builds never reach this: the
+// platform name is "tizen" or "webos" there.
+function hasWebPluginTransport(platform) {
+  return platform === "browser" && Platform.isWeb() && Boolean(getWebConfig().pluginFetchUrl);
+}
+
+function browserQuota() {
+  const deviceMemoryGb = Number(globalThis.navigator?.deviceMemory || 0);
+  return deviceMemoryGb > 0 && deviceMemoryGb < 2 ? PLUGIN_QUOTAS.limited : PLUGIN_QUOTAS.modern;
+}
+
 export function getPluginCapabilitySnapshot() {
   const platform = Platform.getName();
   const hasWorker = typeof globalThis.Worker === "function";
   const hasWebAssembly = typeof globalThis.WebAssembly === "object";
-  if (platform === "browser" && globalThis.__NUVIO_ALLOW_BROWSER_PLUGIN_RUNTIME__ !== true) {
+  const webPluginTransport = hasWebPluginTransport(platform);
+  if (
+    platform === "browser" &&
+    !webPluginTransport &&
+    globalThis.__NUVIO_ALLOW_BROWSER_PLUGIN_RUNTIME__ !== true
+  ) {
     return snapshotFields(platform, PLUGIN_QUOTAS.limited, {
       appSupported: false,
       normalAddonsSupported: false,
@@ -104,6 +122,20 @@ export function getPluginCapabilitySnapshot() {
       normalAddonsSupported: platform !== "browser",
       reason: "Worker and WebAssembly are required"
     });
+  }
+
+  if (webPluginTransport) {
+    return {
+      ...snapshotFields(platform, browserQuota(), {
+        appSupported: true,
+        normalAddonsSupported: true,
+        candidate: true,
+        reason: "Waiting for the Nuvio Web plugin service and QuickJS worker handshake"
+      }),
+      precheckPassed: true,
+      pluginServicePackaged: true,
+      webPluginTransport: true
+    };
   }
 
   if (platform === "tizen") {

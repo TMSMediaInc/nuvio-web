@@ -413,3 +413,20 @@ html.web-platform .player-progress-shell {
 html.web-platform .player-controls-overlay.hidden .player-progress-shell {
   pointer-events: none;
 }
+
+/* Add-on manager page (?addonsRemote=1) served by the web server */
+html.web-platform .addon-remote-back-link,
+.addon-remote-back-link {
+  display: inline-block;
+  margin: 16px 20px 0;
+  color: #b3b3b3;
+  font:
+    600 15px/1.4 "Inter",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  text-decoration: none;
+}
+.addon-remote-back-link:hover {
+  color: #fff;
+}

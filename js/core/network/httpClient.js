@@ -1,7 +1,7 @@
 import { SessionStore } from "../storage/sessionStore.js";
 import { AuthManager } from "../auth/authManager.js";
 import { fetchViaWebOsSupabaseProxy } from "../../platform/webos/webosSupabaseProxy.js";
-import { resolveWebProxyUrl } from "../../platform/web/webProxy.js";
+import { resolveWebProxyUrl, shouldSendWebCredentials } from "../../platform/web/webProxy.js";
 import { withRequestTimeout } from "./requestTimeout.js";
 
 const DEFAULT_HTTP_REQUEST_TIMEOUT_MS = 60_000;
@@ -240,7 +240,9 @@ export async function httpRequest(url, options = {}) {
         const fetchInit = {
           ...fetchOptions,
           method,
-          credentials: fetchOptions.credentials || "omit",
+          credentials:
+            fetchOptions.credentials ||
+            (shouldSendWebCredentials(resolveWebProxyUrl(url)) ? "include" : "omit"),
           headers,
           ...(requestSignal ? { signal: requestSignal } : {})
         };

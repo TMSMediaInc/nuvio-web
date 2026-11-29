@@ -8,6 +8,24 @@ Recon was done on commit `fe66ef9` (v1.5.0, 2026-11-28), full history fetched.
 
 ---
 
+## Status
+
+| Phase               | State                        | Where                                                 |
+| ------------------- | ---------------------------- | ----------------------------------------------------- |
+| 0 Recon             | done                         | this file                                             |
+| 1 Web target        | done (`feat(web)` commit)    | `web/`, `js/platform/web/`, `scripts/package-web.mjs` |
+| 2 Backend           | done (`feat(server)` commit) | `server/` (Fastify + TS), `Dockerfile`                |
+| 3 Uploads & library | next                         | upload screen, ffmpeg job queue, collections CRUD     |
+| 4 Deployment        | pending                      | `deploy/`                                             |
+| 5 Verify            | pending                      | README-web                                            |
+
+Phase 2 notes: the web app seeds its sync tokens from the cookie session (`/api/session`) and
+talks the Supabase-compatible subset in `server/src/routes/sync.ts`; stock TV apps use the same
+endpoints via Account → Connect to custom server. The stream relay decides direct / remux / HLS per
+source (`/relay/probe`), and the client reads that decision in `js/platform/web/webPlaybackProxy.js`.
+Not done yet: embedded-subtitle extraction from third-party MKV streams, profile PINs over the sync
+API, and the Jellyfin façade (optional).
+
 ## 0. TL;DR of the recon
 
 The job is smaller and differently shaped than the brief assumes:
