@@ -1,9 +1,10 @@
 import { renderMediaServersSection } from "./settingsMediaServersSection.js";
 /* eslint-disable no-unused-vars */
+import { Environment } from "../../../platform/environment.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods07() {
-  const { Router, ExperienceModeStore, PluginManager, SECTION_META, t, arePluginsSupported, escapeHtml, Environment } = internals;
+  const { Router, ExperienceModeStore, PluginManager, SECTION_META, t, arePluginsSupported, escapeHtml } = internals;
 
   return {
     renderPluginsSection(model = {}) {
@@ -54,6 +55,12 @@ export function createSettingsScreenMethods07() {
           await Router.navigate("plugins");
         });
       }
+      if (Environment.isWeb()) {
+        // The web build's upload / album screen; it is not in the tab bar.
+        this.actionMap.set("contentDiscovery:homeVideos", async () => {
+          await Router.navigate("homeVideos");
+        });
+      }
 
       return `
           ${this.renderSectionHeader(SECTION_META.find((item) => item.id === "contentDiscovery"))}
@@ -75,6 +82,16 @@ export function createSettingsScreenMethods07() {
                       subtitle: t("settings.contentDiscovery.pluginsSubtitle", {}, "Manage repositories and stream providers"),
                       leadingIcon: "build"
                     })
+              }
+              ${
+                Environment.isWeb()
+                  ? this.renderActionRow({
+                      focusKey: "contentDiscovery:homeVideos",
+                      title: t("home_videos_title", {}, "Home Videos"),
+                      subtitle: t("home_videos_settings_subtitle", {}, "Upload family videos and sort them into albums"),
+                      leadingIcon: "video_library"
+                    })
+                  : ""
               }
             </div>
           </div>

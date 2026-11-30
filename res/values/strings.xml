@@ -3103,6 +3103,7 @@
     <string name="addon_manage_web_title">Manage add-ons</string>
     <string name="sidebar.homeVideos">Home Videos</string>
     <string name="home_videos_title">Home Videos</string>
+    <string name="home_videos_settings_subtitle">Upload family videos and sort them into albums</string>
     <string name="home_videos_subtitle">Upload clips, sort them into albums, and they show up on every screen.</string>
     <string name="home_videos_drop_hint">Drop videos here or</string>
     <string name="home_videos_choose_files">Choose files</string>

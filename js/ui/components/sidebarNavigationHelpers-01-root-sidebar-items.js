@@ -55,8 +55,8 @@ export const ROOT_SIDEBAR_ITEMS = [
   }
 ];
 
-// Web target only: the Home Videos upload/library screen sits between Library
-// and Settings. TV builds never add it (Platform is tizen/webos there).
+// Web target: the Home Videos screen is reached from its rows on Home (and
+// the Home Videos add-on), not from the menu.
 export const HOME_VIDEOS_SIDEBAR_ITEM = {
   action: "gotoHomeVideos",
   route: "homeVideos",
@@ -64,9 +64,6 @@ export const HOME_VIDEOS_SIDEBAR_ITEM = {
   iconType: "material",
   iconName: "video_library"
 };
-if (Platform.isWeb() && !ROOT_SIDEBAR_ITEMS.some((item) => item.route === "homeVideos")) {
-  ROOT_SIDEBAR_ITEMS.splice(ROOT_SIDEBAR_ITEMS.length - 1, 0, HOME_VIDEOS_SIDEBAR_ITEM);
-}
 
 export const DISCOVER_SIDEBAR_ITEM = {
   action: "gotoDiscover",

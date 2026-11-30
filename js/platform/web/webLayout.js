@@ -11,10 +11,33 @@ export function getWebViewportWidth() {
   return Number(globalThis.innerWidth || globalThis.document?.documentElement?.clientWidth || 0);
 }
 
+export function getWebViewportHeight() {
+  return Number(globalThis.innerHeight || globalThis.document?.documentElement?.clientHeight || 0);
+}
+
+function hasCoarsePointer() {
+  try {
+    return Boolean(globalThis.matchMedia?.("(pointer: coarse)")?.matches);
+  } catch (_) {
+    return false;
+  }
+}
+
+// A phone in either orientation: the short side is phone-sized, and in
+// landscape the pointer is a finger (a small desktop window keeps the TV layout).
 export function isWebPhoneViewport() {
-  return (
-    Platform.isWeb() && getWebViewportWidth() > 0 && getWebViewportWidth() <= WEB_PHONE_MAX_WIDTH
-  );
+  if (!Platform.isWeb()) {
+    return false;
+  }
+  const width = getWebViewportWidth();
+  const height = getWebViewportHeight();
+  if (!width) {
+    return false;
+  }
+  if (width <= WEB_PHONE_MAX_WIDTH) {
+    return true;
+  }
+  return height > 0 && height <= 520 && hasCoarsePointer();
 }
 
 export function isWebTabletViewport() {
@@ -32,8 +55,8 @@ export function getWebHomeCardScale() {
   if (!width) {
     return 1;
   }
-  if (width <= WEB_PHONE_MAX_WIDTH) {
-    return 0.47;
+  if (isWebPhoneViewport()) {
+    return width <= WEB_PHONE_MAX_WIDTH ? 0.47 : 0.55;
   }
   if (width <= WEB_TABLET_MAX_WIDTH) {
     return 0.72;

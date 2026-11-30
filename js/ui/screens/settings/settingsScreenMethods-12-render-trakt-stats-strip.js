@@ -1,11 +1,11 @@
 import { renderAmbientSection } from "./settingsAmbientSection.js";
 import { renderWatchPartySection } from "./settingsWatchPartySection.js";
+import { Environment } from "../../../platform/environment.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods12() {
   const {
-    Environment,
     Router,
     ScreenUtils,
     renderMemberBrandWordmark,

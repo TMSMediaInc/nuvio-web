@@ -21,11 +21,12 @@ Two doors, like a TV in a locked house:
 Each family member can use their own Nuvio account on their own device; the family password is
 only the lock on the door.
 
-On a phone the TV sidebar becomes a bottom tab bar (Home, Search, Library, Home Videos,
-Settings), like the Nuvio mobile app; pushed screens such as a title or its sources get a round
+The TV sidebar is replaced by a floating bottom bar (Home, Search, Library, Settings) on every
+screen size, like the Nuvio mobile app; pushed screens such as a title or its sources get a round
 **Back** button in the top-left corner, and the player has its own Back button top-left and a
 **Full screen** button next to the time. Double-clicking the video or pressing F also toggles full
-screen on a computer.
+screen on a computer. Phones get a phone layout in both portrait and landscape; the Home Videos
+upload screen lives under Settings → Content & Discovery.
 
 Install it as an app for a full-screen, dock/home-screen experience:
 
@@ -34,7 +35,7 @@ Install it as an app for a full-screen, dock/home-screen experience:
 
 ## Adding videos
 
-1. Sidebar → **Home Videos**.
+1. Settings → **Content & Discovery** → **Home Videos** (the upload and album screen).
 2. Drop files onto the page or press **Choose files**. Pick an album in "Upload into" first if
    you want them sorted straight away.
 3. Each file uploads in 40 MB chunks; a closed laptop or a dropped connection resumes where it

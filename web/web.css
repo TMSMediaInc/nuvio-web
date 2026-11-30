@@ -54,7 +54,7 @@ html.web-platform .stream-route-browser-unsupported {
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
   html.web-platform {
     --tv-safe-gutter: 14px;
     --tv-safe-gutter-wide: 16px;
@@ -147,7 +147,7 @@ html.web-platform .stream-route-browser-unsupported {
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
   /* Profile picker: cards sized for a phone */
   html.web-platform .profile-subtitle {
     margin-top: 10px;
@@ -207,7 +207,7 @@ html.web-platform .stream-route-browser-unsupported {
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
   html.web-platform .profile-card .profile-avatar-ring,
   html.web-platform .profile-card.focused .profile-avatar-ring,
   html.web-platform .profile-grid-compact .profile-card .profile-avatar-ring,
@@ -224,7 +224,7 @@ html.web-platform .stream-route-browser-unsupported {
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
   /* Modern Home: hero media full width on top, copy below, smaller tokens */
   html.web-platform .home-screen-shell.home-layout-modern,
   html.web-platform .home-screen-shell.home-layout-classic,
@@ -256,7 +256,7 @@ html.web-platform .stream-route-browser-unsupported {
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
   html.web-platform .home-screen-shell .home-row-title,
   html.web-platform .home-screen-shell.home-layout-modern .home-row-title {
     font-size: 17px;
@@ -275,7 +275,7 @@ html.web-platform .stream-route-browser-unsupported {
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
   /* Detail: single readable column */
   html.web-platform .series-detail-content,
   html.web-platform .movie-detail-content {
@@ -332,7 +332,7 @@ html.web-platform .stream-route-browser-unsupported {
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
   /* Streams: compact single column */
   html.web-platform .stream-route-left {
     padding: 12px var(--tv-safe-gutter) 0;
@@ -380,7 +380,7 @@ html.web-platform .stream-route-browser-unsupported {
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
   html.web-platform .stream-route-right {
     padding-right: 0;
   }
@@ -756,7 +756,7 @@ html.web-platform .addon-remote-back-link,
   display: none;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
   .hv-screen {
     margin-left: var(--legacy-sidebar-rail-width, 56px);
     padding: 18px 14px 80px 12px;
@@ -848,8 +848,9 @@ html.web-platform .settings-web-open-link:hover {
 
 .web-tab-bar {
   position: absolute;
-  left: 20px;
-  right: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 40px));
   bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
   height: 62px;
   padding: 4px 6px;
@@ -971,20 +972,38 @@ html.web-platform .player-time-label {
    tab bar, mobile-sized hero/detail/player.
    ------------------------------------------------------------------------- */
 
-html.web-phone .home-sidebar,
-html.web-phone .modern-sidebar-shell,
-html.web-phone .modern-sidebar-panel,
-html.web-phone .modern-sidebar-pill {
+/* The TV sidebar is replaced by the floating tab bar on every screen size. */
+html.web-platform .home-sidebar,
+html.web-platform .modern-sidebar-shell,
+html.web-platform .modern-sidebar-panel,
+html.web-platform .modern-sidebar-pill,
+html.web-platform .settings-root-sidebar-slot {
   display: none !important;
+}
+html.web-platform .home-screen-shell,
+html.web-platform .home-shell,
+html.web-platform .home-screen-shell.home-layout-modern,
+html.web-platform .home-screen-shell.home-layout-classic,
+html.web-platform .home-screen-shell.home-layout-grid {
+  --home-sidebar-content-offset: 0px;
+  --legacy-sidebar-rail-width: 0px;
+  --modern-sidebar-collapsed-width: 0px;
+}
+html.web-platform .home-main {
+  margin-left: 0 !important;
+}
+html.web-platform.web-tabbar-visible .home-screen-shell,
+html.web-platform.web-tabbar-visible .home-main,
+html.web-platform.web-tabbar-visible .settings-shell,
+html.web-platform.web-tabbar-visible .library-main,
+html.web-platform.web-tabbar-visible .search-content {
+  padding-bottom: 96px;
 }
 html.web-phone .home-screen-shell,
 html.web-phone .home-shell,
 html.web-phone .home-screen-shell.home-layout-modern,
 html.web-phone .home-screen-shell.home-layout-classic,
 html.web-phone .home-screen-shell.home-layout-grid {
-  --home-sidebar-content-offset: 0px;
-  --legacy-sidebar-rail-width: 0px;
-  --modern-sidebar-collapsed-width: 0px;
   --home-content-start: 16px;
   --home-track-end: 16px;
   --home-continue-track-end: 16px;
@@ -1088,8 +1107,8 @@ html.web-phone .stream-route-card {
 }
 
 /* Settings / search / library headers leave room for the back button. */
-html.web-phone .settings-shell,
-html.web-phone .settings-screen,
+html.web-compact .settings-shell,
+html.web-compact .settings-screen,
 html.web-phone .search-screen,
 html.web-phone .library-screen,
 html.web-phone .seeall-screen,
@@ -1137,8 +1156,7 @@ html.web-phone .player-web-fullscreen {
   html.web-phone .web-tab-bar {
     height: 52px;
     bottom: 8px;
-    left: 56px;
-    right: 56px;
+    width: min(480px, calc(100vw - 112px));
   }
   html.web-phone .web-tab-bar-label {
     display: none;
@@ -1151,7 +1169,7 @@ html.web-phone .player-web-fullscreen {
 
 /* Settings on a phone: the TV's two-pane card becomes a section chip row
    over a full-width content column. */
-html.web-phone .settings-workspace {
+html.web-compact .settings-workspace {
   width: auto;
   height: auto;
   min-height: 100vh;
@@ -1164,24 +1182,24 @@ html.web-phone .settings-workspace {
   flex-direction: column;
   gap: 14px;
 }
-html.web-phone .settings-sidebar-frame {
+html.web-compact .settings-sidebar-frame {
   flex: 0 0 auto;
   height: auto;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
 }
-html.web-phone .settings-sidebar-frame::-webkit-scrollbar {
+html.web-compact .settings-sidebar-frame::-webkit-scrollbar {
   display: none;
 }
-html.web-phone .settings-sidebar {
+html.web-compact .settings-sidebar {
   width: max-content;
   height: auto;
   flex-direction: row;
   gap: 8px;
   padding: 2px 4px;
 }
-html.web-phone .settings-nav-item {
+html.web-compact .settings-nav-item {
   min-height: 42px;
   height: 42px;
   padding: 0 14px;
@@ -1189,37 +1207,37 @@ html.web-phone .settings-nav-item {
   font-size: 14px;
   white-space: nowrap;
 }
-html.web-phone .settings-nav-item > svg {
+html.web-compact .settings-nav-item > svg {
   display: none;
 }
-html.web-phone .settings-nav-leading {
+html.web-compact .settings-nav-leading {
   width: auto;
   gap: 8px;
   font-size: 14px;
 }
-html.web-phone .settings-nav-leading svg,
-html.web-phone .settings-nav-leading .material-icons {
+html.web-compact .settings-nav-leading svg,
+html.web-compact .settings-nav-leading .material-icons {
   width: 20px;
   height: 20px;
   font-size: 20px;
 }
-html.web-phone .settings-scroll-indicator {
+html.web-compact .settings-scroll-indicator {
   display: none !important;
 }
-html.web-phone .settings-content-frame {
+html.web-compact .settings-content-frame {
   height: auto;
   overflow: visible;
 }
-html.web-phone .settings-content {
+html.web-compact .settings-content {
   width: 100%;
   height: auto;
   padding: 0;
   overflow: visible;
 }
-html.web-phone .settings-content-header {
+html.web-compact .settings-content-header {
   padding: 4px 0 12px;
 }
-html.web-phone .settings-shell {
+html.web-compact .settings-shell {
   --settings-title-size: 26px;
   --settings-section-title-size: 18px;
   --settings-row-title-size: 15px;
@@ -1295,52 +1313,52 @@ html.web-phone .series-primary-btn {
 }
 
 /* Settings content on a phone: TV sizes scaled to the mobile card. */
-html.web-phone .settings-content-frame,
-html.web-phone .settings-content,
-html.web-phone .settings-group-card,
-html.web-phone .settings-stack,
-html.web-phone .settings-content-header {
+html.web-compact .settings-content-frame,
+html.web-compact .settings-content,
+html.web-compact .settings-group-card,
+html.web-compact .settings-stack,
+html.web-compact .settings-content-header {
   width: 100%;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
 }
-html.web-phone .settings-content {
+html.web-compact .settings-content {
   gap: 14px;
 }
-html.web-phone .settings-title {
+html.web-compact .settings-title {
   font-size: 26px;
   letter-spacing: -0.02em;
 }
-html.web-phone .settings-subtitle {
+html.web-compact .settings-subtitle {
   margin-top: 4px;
   font-size: 14px;
 }
-html.web-phone .settings-group-card {
+html.web-compact .settings-group-card {
   border-radius: 20px;
   padding: 10px;
 }
-html.web-phone .settings-group-heading {
+html.web-compact .settings-group-heading {
   padding: 6px 8px 10px;
 }
-html.web-phone .settings-group-title {
+html.web-compact .settings-group-title {
   font-size: 16px;
 }
-html.web-phone .settings-group-subtitle,
-html.web-phone .settings-row-subtitle,
-html.web-phone .settings-row-value {
+html.web-compact .settings-group-subtitle,
+html.web-compact .settings-row-subtitle,
+html.web-compact .settings-row-value {
   font-size: 13px;
   line-height: 1.3;
   white-space: normal;
 }
-html.web-phone .settings-row-title {
+html.web-compact .settings-row-title {
   font-size: 15px;
   line-height: 1.3;
 }
-html.web-phone .settings-action-row,
-html.web-phone .settings-toggle-row,
-html.web-phone .settings-information-row,
-html.web-phone .settings-row {
+html.web-compact .settings-action-row,
+html.web-compact .settings-toggle-row,
+html.web-compact .settings-information-row,
+html.web-compact .settings-row {
   min-height: 56px;
   padding: 10px 12px;
   gap: 12px;
@@ -1348,18 +1366,18 @@ html.web-phone .settings-row {
   min-width: 0;
   white-space: normal;
 }
-html.web-phone .settings-row-copy {
+html.web-compact .settings-row-copy {
   min-width: 0;
 }
-html.web-phone .settings-row-leading-icon {
+html.web-compact .settings-row-leading-icon {
   width: 36px;
   height: 36px;
   min-width: 36px;
   font-size: 22px;
   border-radius: 12px;
 }
-html.web-phone .settings-row-chevron,
-html.web-phone .settings-row-icon {
+html.web-compact .settings-row-chevron,
+html.web-compact .settings-row-icon {
   width: 24px;
   height: 24px;
 }
@@ -1386,14 +1404,14 @@ html.web-platform.web-phone .series-detail-actions .series-primary-btn {
 }
 
 /* Settings shell on a phone scrolls as one page. */
-html.web-phone #settings,
-html.web-phone .settings-shell {
+html.web-compact #settings,
+html.web-compact .settings-shell {
   height: auto;
   min-height: 100vh;
   overflow-x: hidden;
   overflow-y: auto;
 }
-html.web-phone .settings-workspace {
+html.web-compact .settings-workspace {
   width: 100%;
   max-width: 100%;
   padding: 18px 0 100px;
@@ -1468,13 +1486,13 @@ html.web-phone .library-loading-label {
 }
 
 /* Settings section chips: the TV marquee label sized for 112 px pills. */
-html.web-phone .settings-nav-label-wrap {
+html.web-compact .settings-nav-label-wrap {
   height: auto;
   max-height: none;
   line-height: 20px;
   overflow: visible;
 }
-html.web-phone .settings-nav-label {
+html.web-compact .settings-nav-label {
   position: static;
   transform: none;
   font-size: 14px;
@@ -1533,4 +1551,524 @@ html.web-phone .library-picker-value {
   position: static;
   transform: none;
   line-height: 1.2;
+}
+
+/* Fill cards scroll inside a fixed-height pane on TV; compact layouts let the
+   page scroll instead. */
+html.web-compact .settings-group-card-fill {
+  flex: none;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+/* Tracking (Trakt / SIMKL / MDBList) panel: one column on compact layouts. */
+html.web-compact .settings-trakt-panel {
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+html.web-compact .settings-trakt-hero {
+  height: auto;
+  align-items: flex-start;
+  padding: 4px 4px 0;
+}
+html.web-compact .settings-trakt-logo {
+  width: 48px;
+  height: 48px;
+}
+html.web-compact .settings-trakt-title {
+  margin-top: 10px;
+  font-size: 26px;
+}
+html.web-compact .settings-trakt-description,
+html.web-compact .settings-trakt-connected {
+  font-size: 14px;
+  margin-top: 6px;
+}
+html.web-compact .settings-trakt-scroll-area {
+  overflow: visible;
+  gap: 12px;
+}
+html.web-compact .settings-trakt-card {
+  height: auto;
+  padding: 14px;
+  border-radius: 16px;
+}
+html.web-compact .settings-trakt-card-title {
+  font-size: 17px;
+}
+html.web-compact .settings-trakt-body-copy,
+html.web-compact .settings-trakt-meta-copy,
+html.web-compact .settings-trakt-message,
+html.web-compact .settings-trakt-error,
+html.web-compact .settings-trakt-warning {
+  font-size: 14px;
+  line-height: 1.35;
+}
+html.web-compact .settings-trakt-code {
+  font-size: 28px;
+  letter-spacing: 4px;
+}
+html.web-compact .settings-trakt-qr {
+  width: 160px;
+  height: 160px;
+}
+html.web-compact .settings-trakt-options-stack .settings-row-title,
+html.web-compact .settings-tracking-account-card .settings-row-title {
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+html.web-compact .settings-trakt-options-stack .settings-row-subtitle,
+html.web-compact .settings-tracking-account-card .settings-row-subtitle {
+  font-size: 13px;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+html.web-compact .settings-trakt-options-stack .settings-row-value {
+  font-size: 13px;
+  line-height: 1.3;
+}
+html.web-compact .settings-trakt-options-stack .settings-row-icon {
+  width: 24px;
+  height: 24px;
+}
+html.web-compact .settings-trakt-options-stack .settings-action-row {
+  min-height: 56px;
+  padding: 10px 12px;
+}
+html.web-compact .settings-trakt-button,
+html.web-compact .settings-trakt-small-button {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+
+/* Appearance: theme cards sized for a phone row. */
+html.web-compact .settings-theme-card {
+  flex: 0 0 112px;
+  width: 112px;
+  height: 112px;
+  min-height: 112px;
+  border-radius: 18px;
+  padding: 12px 8px;
+  font-size: 13px;
+}
+html.web-compact .settings-theme-swatch-wrap {
+  width: 44px;
+  height: 44px;
+}
+html.web-compact .settings-theme-swatch {
+  width: 44px;
+  height: 44px;
+}
+html.web-compact .settings-theme-row {
+  gap: 8px;
+}
+html.web-compact .settings-horizontal-scroll-frame {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* Add-ons / plugins pages (the TV "scan a QR code" layout). */
+html.web-compact .addons-route-content {
+  padding: 60px 16px 40px;
+  width: 100%;
+  margin: 0;
+}
+html.web-compact .addons-main,
+html.web-compact .addons-panel {
+  width: 100%;
+  max-width: 100%;
+}
+html.web-compact .addons-title {
+  margin: 0 0 8px;
+  font-size: 28px;
+  line-height: 1.15;
+}
+html.web-compact .addons-lede,
+html.web-compact .addons-meta,
+html.web-compact .addons-subtitle,
+html.web-compact .addons-sync-status {
+  font-size: 14px;
+  line-height: 1.4;
+  max-width: 100%;
+}
+html.web-compact .addons-hero-card {
+  width: 100%;
+  gap: 10px;
+}
+html.web-compact .addons-large-row {
+  min-height: 64px;
+  padding: 12px 14px;
+  gap: 12px;
+  border-radius: 16px;
+}
+html.web-compact .addons-large-row-icon {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  font-size: 22px;
+}
+html.web-compact .addons-large-row-icon svg,
+html.web-compact .addons-large-row-tail svg {
+  width: 24px;
+  height: 24px;
+}
+html.web-compact .addons-large-row-copy {
+  min-width: 0;
+}
+html.web-compact .addons-large-row-copy > *:first-child {
+  font-size: 16px;
+  line-height: 1.25;
+}
+html.web-compact .addons-large-row-copy > *:not(:first-child) {
+  font-size: 13px;
+  line-height: 1.35;
+}
+html.web-compact .addons-large-row-tail {
+  width: auto;
+  min-width: 0;
+}
+html.web-compact .addons-large-row-badge {
+  font-size: 12px;
+  padding: 4px 8px;
+}
+html.web-compact .addons-installed-card {
+  padding: 14px;
+  border-radius: 16px;
+}
+html.web-compact .addons-installed-copy,
+html.web-compact .addons-installed-description,
+html.web-compact .addons-installed-meta,
+html.web-compact .addons-installed-version {
+  font-size: 13px;
+}
+html.web-compact .addons-installed-head {
+  font-size: 16px;
+}
+html.web-compact .addons-action-btn,
+html.web-compact .addons-remove-btn,
+html.web-compact .addons-install-btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+html.web-compact .addons-install-input {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+/* Profile picker / Manage Profiles on a phone. */
+html.web-phone .profile-screen {
+  height: auto;
+  min-height: 100vh;
+  overflow-y: auto;
+}
+html.web-phone .profile-main-layer {
+  width: 100%;
+  height: auto;
+  min-height: 100vh;
+  padding: 56px 16px 48px;
+}
+html.web-phone .profile-brand-lockup {
+  margin-bottom: 24px;
+}
+html.web-phone .profile-brand-lockup .profile-logo,
+html.web-phone .profile-brand-lockup .member-brand-logo {
+  width: 160px;
+  height: auto;
+  max-height: 52px;
+}
+html.web-phone .profile-brand-lockup .member-brand-suffix {
+  font-size: 22px;
+  margin-left: 8px;
+  transform: none;
+}
+html.web-phone .profile-title {
+  width: 100%;
+  font-size: 28px;
+  line-height: 1.15;
+}
+html.web-phone .profile-subtitle {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 15px;
+}
+html.web-phone .profile-grid {
+  width: 100%;
+  margin-top: 20px;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+html.web-phone .profile-card {
+  width: 128px;
+  height: auto;
+}
+html.web-phone .profile-hint {
+  width: 100%;
+  margin-top: 16px;
+}
+
+/* Search results on a phone: TV-sized rows scaled to poster cards. */
+html.web-phone .search-results-title {
+  padding: 0 16px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+html.web-phone .search-results-subtitle {
+  padding: 0 16px;
+  font-size: 13px;
+}
+html.web-phone .search-results-track {
+  gap: 10px;
+  padding: 4px 16px 10px;
+}
+html.web-phone .search-result-card,
+html.web-phone .search-seeall-card {
+  flex: 0 0 118px;
+  width: 118px;
+  scroll-margin-inline: 16px;
+  --home-poster-radius: 12px;
+}
+html.web-phone .search-result-poster-wrap {
+  height: 177px;
+}
+html.web-phone .search-result-name {
+  margin-top: 6px;
+  font-size: 14px;
+}
+html.web-phone .search-result-date {
+  font-size: 12px;
+}
+html.web-phone .search-results-row {
+  margin-bottom: 12px;
+}
+
+/* Landscape phone: little height, so the Home hero gives way to the rows. */
+@media (max-height: 520px) {
+  html.web-phone .home-screen-shell.home-layout-modern {
+    --modern-rows-viewport-height: 62%;
+    --modern-rows-viewport-padding-bottom: 30vh;
+    --modern-hero-title-size: 20px;
+    --modern-hero-title-line-height: 24px;
+    --modern-hero-logo-max-height: 48px;
+    --modern-hero-copy-top-safe: 10px;
+  }
+  html.web-phone .home-screen-shell.home-layout-modern .home-hero-description,
+  html.web-phone .home-screen-shell.home-layout-modern .home-modern-hero-secondary {
+    display: none;
+  }
+  html.web-phone .home-screen-shell,
+  html.web-phone .home-shell {
+    --home-poster-width: 96px;
+    --home-continue-width: 196px;
+    --home-continue-height: 110px;
+  }
+  html.web-phone .series-detail-actions {
+    margin-top: 8px;
+  }
+  html.web-phone .settings-workspace {
+    padding-top: 10px;
+  }
+  html.web-phone .profile-main-layer {
+    padding-top: 24px;
+  }
+  html.web-phone .profile-brand-lockup {
+    margin-bottom: 10px;
+  }
+}
+
+/* Home cards on a phone: card text sized for 118/236 px cards. */
+html.web-phone .home-continue-title {
+  font-size: 14px;
+  line-height: 1.2;
+}
+html.web-phone .home-continue-badge {
+  font-size: 11px;
+  padding: 3px 8px;
+}
+html.web-phone .home-continue-subtitle,
+html.web-phone .home-continue-episode {
+  font-size: 12px;
+}
+html.web-phone .home-card-title,
+html.web-phone .home-poster-title {
+  font-size: 13px;
+}
+
+/* Nuvio account sign-in (TV-login code + QR) on a phone: one scrolling column. */
+html.web-phone .qr-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  height: 100vh;
+  padding: 20px 16px 32px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+html.web-phone .qr-server-menu-trigger {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+  top: 12px;
+  left: 12px;
+}
+html.web-phone .qr-left-panel {
+  width: 100%;
+  align-items: center;
+  text-align: center;
+}
+html.web-phone .qr-brand-lockup {
+  margin: 36px 0 12px;
+}
+html.web-phone .qr-logo {
+  width: 150px;
+  max-width: 60%;
+  height: auto;
+}
+html.web-phone .qr-copy-block {
+  max-width: 100%;
+}
+html.web-phone .qr-title {
+  font-size: 24px;
+  line-height: 1.15;
+}
+html.web-phone .qr-description {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+html.web-phone .qr-card-panel {
+  width: 100%;
+}
+html.web-phone .qr-card {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 20px 16px 16px;
+  gap: 10px;
+}
+html.web-phone .qr-card-title {
+  font-size: 20px;
+  line-height: 1.25;
+}
+html.web-phone .qr-card-subtitle,
+html.web-phone .qr-login-instruction,
+html.web-phone .qr-manual-text,
+html.web-phone .qr-expiry,
+html.web-phone .qr-status,
+html.web-phone .qr-status-text {
+  font-size: 13px;
+  line-height: 1.4;
+}
+html.web-phone .qr-code-frame {
+  width: 200px;
+  height: 200px;
+  padding: 10px;
+  border-radius: 14px;
+}
+html.web-phone .qr-code-frame canvas,
+html.web-phone .qr-code-frame img {
+  width: 100%;
+  height: 100%;
+}
+html.web-phone .qr-code-text {
+  font-size: 18px;
+  letter-spacing: 3px;
+}
+html.web-phone .qr-actions {
+  margin-top: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+}
+html.web-phone .qr-action-btn,
+html.web-phone .qr-open-link {
+  height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+  line-height: 44px;
+}
+html.web-phone .qr-auth-input {
+  height: 44px;
+  font-size: 16px;
+}
+html.web-phone .qr-connected-stats,
+html.web-phone .qr-connected-identity,
+html.web-phone .qr-connected-email,
+html.web-phone .qr-connected-user-id,
+html.web-phone .qr-connected-stat {
+  font-size: 14px;
+}
+/* Landscape phone: brand and copy beside the card. */
+@media (max-height: 520px) and (min-width: 600px) {
+  html.web-phone .qr-layout {
+    flex-direction: row;
+    align-items: flex-start;
+    padding: 16px;
+  }
+  html.web-phone .qr-left-panel {
+    width: 40%;
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  html.web-phone .qr-logo {
+    width: 120px;
+  }
+  html.web-phone .qr-brand-lockup {
+    margin: 0 0 10px;
+    justify-content: flex-start;
+  }
+  html.web-phone .qr-card-panel {
+    width: 60%;
+  }
+  html.web-phone .qr-code-frame {
+    width: 150px;
+    height: 150px;
+  }
+}
+
+/* Sign-in card on a computer: sized to its content, scrolls when the window is short. */
+html.web-platform:not(.web-phone) .qr-card {
+  height: auto;
+  max-height: calc(100vh - 56px);
+  overflow-y: auto;
+  padding: 28px 28px 24px;
+  gap: 8px;
+}
+html.web-platform:not(.web-phone) .qr-code-frame {
+  width: 240px;
+  height: 240px;
+  padding: 12px;
+}
+html.web-platform:not(.web-phone) .qr-card-title {
+  font-size: 28px;
+}
+html.web-platform:not(.web-phone) .qr-card-subtitle,
+html.web-platform:not(.web-phone) .qr-login-instruction,
+html.web-platform:not(.web-phone) .qr-manual-text,
+html.web-platform:not(.web-phone) .qr-expiry {
+  font-size: 15px;
+}
+html.web-platform:not(.web-phone) .qr-code-text {
+  font-size: 20px;
+}
+html.web-platform:not(.web-phone) .qr-action-btn,
+html.web-platform:not(.web-phone) .qr-open-link {
+  height: 48px;
+  font-size: 16px;
+  line-height: 48px;
+  padding: 0 22px;
+}
+html.web-platform:not(.web-phone) .qr-title {
+  font-size: 36px;
+}
+html.web-platform:not(.web-phone) .qr-description {
+  font-size: 18px;
 }
