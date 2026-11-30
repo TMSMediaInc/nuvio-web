@@ -99,6 +99,14 @@ export function installWebChrome({
     tabBar.hidden = !showTabs;
     document.documentElement.classList.toggle("web-tabbar-visible", showTabs);
     document.documentElement.classList.toggle("web-back-visible", showBack);
+    // A reload reopens this screen (the router keeps the last restorable route).
+    if (route && route !== lastRoute) {
+      try {
+        Router.persistWebOsResumeRoute?.(route, Router.currentParams || {});
+      } catch (_) {
+        // Storage may be unavailable (private mode).
+      }
+    }
     tabBar.querySelectorAll(".web-tab-bar-item").forEach((button) => {
       button.classList.toggle("selected", button.dataset.route === route);
       // Translations load after the chrome is installed: refresh the labels.

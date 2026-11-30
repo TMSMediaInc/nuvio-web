@@ -1,0 +1,19 @@
+{
+  "metas": [
+    {
+      "id": "devfx:show",
+      "type": "series",
+      "name": "Test Pattern Show",
+      "poster": "http://localhost:4174/dev/media/poster.jpg",
+      "background": "http://localhost:4174/dev/media/poster.jpg",
+      "description": "A two-season test series served by the dev server, for checking the episode layout on phones.",
+      "releaseInfo": "2026",
+      "genres": [
+        "Test",
+        "Drama"
+      ],
+      "imdbRating": "7.8",
+      "runtime": "20 min"
+    }
+  ]
+}

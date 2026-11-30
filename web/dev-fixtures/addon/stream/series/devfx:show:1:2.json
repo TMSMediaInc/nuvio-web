@@ -1,0 +1,20 @@
+{
+  "streams": [
+    {
+      "name": "Dev",
+      "title": "MKV h264 + EN AAC + FR AC3 + subs (60 s)",
+      "url": "http://localhost:4174/dev/media/sample-multi.mkv",
+      "behaviorHints": {
+        "filename": "sample-multi.mkv"
+      }
+    },
+    {
+      "name": "Dev",
+      "title": "MP4 h264/aac (20 s)",
+      "url": "http://localhost:4174/dev/media/sample.mp4",
+      "behaviorHints": {
+        "filename": "sample.mp4"
+      }
+    }
+  ]
+}

@@ -9,6 +9,10 @@ export function createPlayerScreenMethods70() {
       if (!target || this.isExternalFrameMode()) {
         return false;
       }
+      const webAction = target.closest?.("[data-player-web-action]");
+      if (webAction) {
+        return this.handleWebPlayerAction?.(String(webAction.dataset.playerWebAction || ""), webAction) || false;
+      }
       this.syncPointerFocus(target);
 
       if (this.isPostPlayVisible() && this.handlePostPlayPointer(target, event)) {

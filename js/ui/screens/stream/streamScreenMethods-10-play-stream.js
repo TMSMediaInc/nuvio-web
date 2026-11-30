@@ -1,6 +1,8 @@
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
 import { Platform } from "../../../platform/index.js";
 import { openExternal } from "../../../platform/web/webLinks.js";
+import { requestPhoneFullscreen } from "../../../platform/web/webFullscreen.js";
+import { isWebPhoneViewport } from "../../../platform/web/webLayout.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 
@@ -43,6 +45,10 @@ export function createStreamScreenMethods10() {
         if (target && openExternal(target)) {
           return;
         }
+      }
+      if (Platform.isWeb() && isWebPhoneViewport()) {
+        // Still inside the tap: the phone player opens full screen, landscape.
+        requestPhoneFullscreen();
       }
       streamRepository.setLocalPluginSearchPaused(true);
       const playerStreamCandidates = this.getFilteredStreams();

@@ -40,10 +40,17 @@ export function createRouterMethods02() {
     },
     isWebOsResumeRouteRestorable(routeName = this.current) {
       const route = String(routeName || "").trim();
+      if (Platform.isWeb()) {
+        // A browser reload reopens any screen except the player (its stream
+        // candidates are rebuilt from the sources screen) and sign-in flows.
+        return Boolean(route && this.routes[route] && !NON_BACKSTACK_ROUTES.has(route) && route !== "player" && route !== "debugConsole");
+      }
       return Boolean(route && this.routes[route] && !WEBOS_NON_RESTORABLE_ROUTES.has(route));
     },
     persistWebOsResumeRoute(routeName = this.current, params = this.currentParams) {
-      if (!Platform.isWebOS()) {
+      // The web target reuses this store so a browser reload reopens the
+      // screen that was showing (js/platform/web/webChrome.js persists it).
+      if (!Platform.isWebOS() && !Platform.isWeb()) {
         return;
       }
       const route = String(routeName || "").trim();
@@ -62,7 +69,7 @@ export function createRouterMethods02() {
       }
     },
     consumeWebOsResumeRoute() {
-      if (!Platform.isWebOS()) {
+      if (!Platform.isWebOS() && !Platform.isWeb()) {
         return null;
       }
       const snapshot = LocalStore.get(WEBOS_RESUME_ROUTE_KEY, null);
@@ -87,7 +94,8 @@ export function createRouterMethods02() {
     },
     seedWebOsResumeBackStack() {
       // Android keeps Home beneath restored content; seed it without mounting an extra screen.
-      if (!Platform.isWebOS() || this.historyInitialized || !window?.history) {
+      // The web target does the same after a reload so Back stays inside the app.
+      if ((!Platform.isWebOS() && !Platform.isWeb()) || this.historyInitialized || !window?.history) {
         return false;
       }
       const homeState = { route: "home", params: {}, previousRoute: null };

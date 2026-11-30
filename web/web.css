@@ -1404,12 +1404,14 @@ html.web-platform.web-phone .series-detail-actions .series-primary-btn {
 }
 
 /* Settings shell on a phone scrolls as one page. */
-html.web-compact #settings,
-html.web-compact .settings-shell {
-  height: auto;
-  min-height: 100vh;
+html.web-compact #settings {
   overflow-x: hidden;
   overflow-y: auto;
+}
+html.web-compact .settings-shell {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
 }
 html.web-compact .settings-workspace {
   width: 100%;
@@ -2071,4 +2073,789 @@ html.web-platform:not(.web-phone) .qr-title {
 }
 html.web-platform:not(.web-phone) .qr-description {
   font-size: 18px;
+}
+
+/* ---------------------------------------------------------------------------
+   Phone player chrome (NuvioMobile layout): Back top-left, Lock / Full screen
+   top-right, replay / play / forward centre, title + seek bar + action row
+   bottom. The TV control bar and pause overlay are hidden on phones.
+   ------------------------------------------------------------------------- */
+html.web-phone #player .player-controls-overlay,
+html.web-phone #player .player-pause-overlay,
+html.web-phone #player .player-seek-overlay,
+html.web-phone #player .player-web-back,
+html.web-phone #player .player-web-fullscreen {
+  display: none !important;
+}
+.player-mobile-chrome {
+  position: absolute;
+  inset: 0;
+  z-index: 33;
+  pointer-events: none;
+  color: #fff;
+  font-family: inherit;
+  --pm-pad: 20px;
+}
+.player-mobile-chrome .pm-gesture {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.player-mobile-chrome .pm-scrim,
+.player-mobile-chrome .pm-top,
+.player-mobile-chrome .pm-center,
+.player-mobile-chrome .pm-bottom {
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+.player-mobile-chrome.is-visible .pm-scrim,
+.player-mobile-chrome.is-visible .pm-top,
+.player-mobile-chrome.is-visible .pm-center,
+.player-mobile-chrome.is-visible .pm-bottom {
+  opacity: 1;
+}
+.player-mobile-chrome.is-visible .pm-top,
+.player-mobile-chrome.is-visible .pm-center,
+.player-mobile-chrome.is-visible .pm-bottom {
+  pointer-events: none;
+}
+.player-mobile-chrome.is-visible .pm-btn,
+.player-mobile-chrome.is-visible .pm-seek,
+.player-mobile-chrome.is-visible .pm-action-row {
+  pointer-events: auto;
+}
+.player-mobile-chrome .pm-scrim-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 160px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0));
+}
+.player-mobile-chrome .pm-scrim-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 260px;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0));
+}
+.player-mobile-chrome .pm-btn {
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.player-mobile-chrome .pm-btn svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+.player-mobile-chrome .pm-btn:active {
+  background: rgba(255, 255, 255, 0.16);
+}
+.player-mobile-chrome .pm-top {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: calc(env(safe-area-inset-left, 0px) + 8px);
+  right: calc(env(safe-area-inset-right, 0px) + 8px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.player-mobile-chrome .pm-top-right {
+  display: flex;
+  gap: 4px;
+}
+.player-mobile-chrome .pm-center {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-58%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 56px;
+}
+.player-mobile-chrome .pm-center .pm-btn svg {
+  width: 34px;
+  height: 34px;
+}
+.player-mobile-chrome .pm-center .pm-play {
+  width: 64px;
+  height: 64px;
+  padding: 13px;
+}
+.player-mobile-chrome .pm-center .pm-play svg {
+  width: 40px;
+  height: 40px;
+}
+.player-mobile-chrome .pm-bottom {
+  position: absolute;
+  left: calc(env(safe-area-inset-left, 0px) + var(--pm-pad));
+  right: calc(env(safe-area-inset-right, 0px) + var(--pm-pad));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 6px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.player-mobile-chrome .pm-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player-mobile-chrome .pm-subtitle {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player-mobile-chrome .pm-subtitle:empty {
+  display: none;
+}
+.player-mobile-chrome .pm-seek {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  touch-action: none;
+  cursor: pointer;
+}
+.player-mobile-chrome .pm-seek.is-hidden {
+  display: none;
+}
+.player-mobile-chrome .pm-seek-track {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+  transition: height 120ms ease;
+}
+.player-mobile-chrome .pm-seek.is-dragging .pm-seek-track {
+  height: 10px;
+}
+.player-mobile-chrome .pm-seek-buffered,
+.player-mobile-chrome .pm-seek-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+}
+.player-mobile-chrome .pm-seek-buffered {
+  background: rgba(255, 255, 255, 0.35);
+}
+.player-mobile-chrome .pm-seek-fill {
+  background: #f5f5f5;
+}
+.player-mobile-chrome .pm-seek-thumb {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.player-mobile-chrome .pm-seek.is-dragging .pm-seek-thumb {
+  opacity: 1;
+}
+.player-mobile-chrome .pm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: -6px;
+}
+.player-mobile-chrome .pm-action-row {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.player-mobile-chrome .pm-action-row::-webkit-scrollbar {
+  display: none;
+}
+.player-mobile-chrome .pm-time {
+  flex: 0 0 auto;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.9);
+  white-space: nowrap;
+}
+.player-mobile-chrome .pm-feedback {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 18px;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.player-mobile-chrome .pm-feedback.is-visible {
+  opacity: 1;
+}
+.player-mobile-chrome .pm-feedback[data-zone="left"] {
+  left: 20%;
+}
+.player-mobile-chrome .pm-feedback[data-zone="right"] {
+  left: 80%;
+}
+.player-mobile-chrome .pm-feedback[data-zone="seek"] {
+  top: auto;
+  bottom: 120px;
+}
+.player-mobile-chrome .pm-locked {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 14px;
+  pointer-events: none;
+}
+.player-mobile-chrome.is-locked .pm-gesture {
+  pointer-events: auto;
+}
+.player-mobile-chrome.is-locked.is-locked-hint .pm-locked {
+  display: flex;
+}
+.player-mobile-chrome .pm-unlock {
+  width: 78px;
+  height: 78px;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  pointer-events: auto;
+}
+.player-mobile-chrome .pm-unlock svg {
+  width: 36px;
+  height: 36px;
+}
+/* Landscape phone: tighter vertical rhythm. */
+@media (max-height: 520px) {
+  .player-mobile-chrome .pm-center {
+    gap: 44px;
+  }
+  .player-mobile-chrome .pm-bottom {
+    --pm-pad: 16px;
+    bottom: 2px;
+  }
+  .player-mobile-chrome .pm-seek {
+    height: 36px;
+  }
+  .player-mobile-chrome .pm-title {
+    font-size: 15px;
+  }
+  .player-mobile-chrome .pm-subtitle {
+    font-size: 12px;
+  }
+}
+
+/* Player dialogs on phones: bottom sheets; side panels become sheets too. */
+html.web-phone #player .player-modal,
+html.web-phone #player .player-audio-modal,
+html.web-phone #player .player-subtitle-modal,
+html.web-phone #player .player-speed-modal {
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  top: auto !important;
+  width: 100% !important;
+  max-width: 100%;
+  height: auto !important;
+  max-height: 78vh !important;
+  border-radius: 24px 24px 0 0;
+  background: #1a1a1a;
+  padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 16px) !important;
+  box-sizing: border-box;
+  overflow-y: auto !important;
+  z-index: 40;
+}
+html.web-phone #player .player-modal-backdrop {
+  background: rgba(0, 0, 0, 0.56);
+}
+html.web-phone #player .player-sources-panel,
+html.web-phone #player .player-episode-panel,
+html.web-phone #player .player-chapters-panel,
+html.web-phone #player .player-party-panel {
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  max-height: 80vh;
+  border-radius: 24px 24px 0 0;
+  padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  z-index: 40;
+}
+html.web-phone #player .player-dialog-title,
+html.web-phone #player .player-sources-title {
+  font-size: 18px;
+}
+html.web-phone #player .player-dialog-item {
+  min-height: 52px;
+  padding: 8px 12px;
+  font-size: 15px;
+}
+html.web-phone #player .player-dialog-item-sub,
+html.web-phone #player .player-dialog-item-language {
+  font-size: 13px;
+}
+html.web-phone #player .player-audio-overlay-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html.web-phone #player .player-subtitle-modal .player-subtitle-rails,
+html.web-phone #player .player-subtitle-modal [class*="rail-container"],
+html.web-phone #player .player-subtitle-modal .player-subtitle-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html.web-phone #player .player-subtitle-rail {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-height: none !important;
+}
+html.web-phone #player .player-audio-controls-list,
+html.web-phone #player .player-audio-control-card {
+  width: 100%;
+}
+html.web-phone #player .player-html-subtitles {
+  font-size: 16px;
+  bottom: 96px;
+}
+html.web-phone #player .player-aspect-toast {
+  top: auto;
+  bottom: 140px;
+  font-size: 14px;
+}
+
+/* ---------------------------------------------------------------------------
+   Screens scroll natively on phones (the TV scrolls by focus inside fixed
+   100vh shells). The screen element is the scroll container.
+   ------------------------------------------------------------------------- */
+html.web-phone #app > .screen {
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+html.web-phone #app > #player.screen {
+  overflow: hidden;
+}
+html.web-phone .series-detail-shell,
+html.web-phone .stream-route-shell,
+html.web-phone .library-shell,
+html.web-phone .library-main,
+html.web-phone .search-screen-shell,
+html.web-phone .search-content,
+html.web-phone .home-shell,
+html.web-phone .home-main,
+html.web-phone .settings-shell,
+html.web-phone .addons-shell,
+html.web-phone .profile-screen {
+  height: auto;
+  min-height: 100vh;
+  overflow: visible;
+}
+html.web-phone .series-detail-content,
+html.web-phone .movie-detail-content {
+  height: auto;
+  overflow: visible;
+}
+
+/* ---------------------------------------------------------------------------
+   Title page on a phone (NuvioMobile): backdrop band with a fade into the
+   page, logo / title and genres centred at its bottom, a full-width Play pill
+   with the circle actions, then meta, overview, cast and episodes.
+   ------------------------------------------------------------------------- */
+html.web-phone .series-detail-shell {
+  --phone-hero-height: min(62vh, 520px);
+  background: var(--bg-color, #0d0d0d);
+}
+html.web-phone .series-detail-backdrop,
+html.web-phone .detail-trailer-layer,
+html.web-phone .series-detail-vignette {
+  bottom: auto;
+  inset: 0 0 auto 0;
+  height: var(--phone-hero-height);
+}
+html.web-phone .series-detail-vignette {
+  background: linear-gradient(
+    180deg,
+    rgba(13, 13, 13, 0) 0%,
+    rgba(13, 13, 13, 0.04) 16%,
+    rgba(13, 13, 13, 0.14) 32%,
+    rgba(13, 13, 13, 0.34) 50%,
+    rgba(13, 13, 13, 0.62) 68%,
+    rgba(13, 13, 13, 0.84) 84%,
+    var(--bg-color, #0d0d0d) 100%
+  );
+}
+html.web-phone .detail-bottom-shadow {
+  display: none;
+}
+html.web-phone .series-detail-content,
+html.web-phone .movie-detail-content {
+  height: auto;
+  overflow: visible;
+  padding: 0 16px 110px;
+}
+html.web-phone .series-detail-content > div {
+  width: 100%;
+}
+html.web-phone .detail-hero-section {
+  min-height: var(--phone-hero-height);
+  height: auto;
+  padding: 0 0 6px;
+  align-items: center;
+  text-align: center;
+}
+html.web-phone .detail-hero-brand {
+  min-height: 0;
+  width: 100%;
+  align-items: center;
+}
+html.web-phone .series-detail-title {
+  width: 100%;
+  margin: 0 0 6px;
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 800;
+  text-align: center;
+}
+html.web-phone .series-detail-logo {
+  max-width: 60%;
+  max-height: 80px;
+  margin: 0 auto 6px;
+}
+html.web-phone .detail-trailer-hint {
+  display: none;
+}
+html.web-phone .detail-hero-body {
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+html.web-phone .detail-hero-body .detail-meta-stack {
+  order: 0;
+  width: 100%;
+  align-items: center;
+  gap: 4px;
+}
+html.web-phone .detail-hero-body .series-detail-actions {
+  order: 1;
+  width: 100%;
+  max-width: 420px;
+  margin: 14px auto 16px;
+  gap: 12px;
+  justify-content: center;
+}
+html.web-phone .detail-hero-body .series-detail-description {
+  order: 2;
+}
+html.web-phone .detail-meta-row {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+  color: #969ca3;
+}
+html.web-phone .detail-meta-row.secondary {
+  font-size: 13px;
+}
+html.web-phone .series-detail-actions .series-primary-btn {
+  flex: 1 1 auto;
+  justify-content: center;
+  height: 52px;
+  border-radius: 40px;
+  font-size: 16px;
+  font-weight: 700;
+}
+html.web-phone .series-detail-actions .series-circle-btn {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+}
+html.web-phone .series-detail-description,
+html.web-phone .detail-synopsis-preview {
+  font-size: 14px;
+  line-height: 22px;
+  max-width: none;
+}
+html.web-phone .series-insight-section,
+html.web-phone .series-detail-support,
+html.web-phone .series-seasons-section,
+html.web-phone .series-episodes-section,
+html.web-phone .detail-section {
+  width: 100%;
+  padding: 14px 0 0;
+}
+html.web-phone .series-insight-empty {
+  font-size: 15px;
+  color: #969ca3;
+}
+html.web-phone .series-insight-title,
+html.web-phone .series-section-title,
+html.web-phone .detail-section-title,
+html.web-phone .series-seasons-title,
+html.web-phone .series-episodes-title {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+html.web-phone .series-cast-row,
+html.web-phone .series-insight-row,
+html.web-phone .series-episode-row,
+html.web-phone .series-episode-track,
+html.web-phone .series-season-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+html.web-phone .series-cast-card,
+html.web-phone .series-insight-card {
+  width: 92px;
+  min-width: 92px;
+}
+html.web-phone .series-cast-avatar,
+html.web-phone .series-insight-avatar {
+  width: 80px;
+  height: 80px;
+}
+html.web-phone .series-cast-name,
+html.web-phone .series-insight-name {
+  font-size: 14px;
+}
+html.web-phone .series-cast-role,
+html.web-phone .series-insight-role {
+  font-size: 12px;
+}
+html.web-phone .series-episode-card {
+  width: 296px;
+  min-width: 296px;
+  --episode-card-width: 296px;
+  --episode-card-height: 184px;
+}
+html.web-phone .series-season-chip,
+html.web-phone .series-season-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  border-radius: 12px;
+}
+html.web-phone .series-season-poster {
+  width: 100px;
+  height: 150px;
+  border-radius: 8px;
+}
+html.web-phone .series-episode-title {
+  font-size: 14px;
+}
+html.web-phone .series-episode-overview,
+html.web-phone .series-episode-meta {
+  font-size: 11px;
+}
+
+/* Sources page on a phone: header block, chip row, grouped list; the page
+   scrolls as one. */
+html.web-phone .stream-route-shell {
+  height: auto;
+  min-height: 100vh;
+  overflow: visible;
+}
+html.web-phone .stream-route-content,
+html.web-phone .stream-route-right,
+html.web-phone .stream-route-panel-shell,
+html.web-phone .stream-route-panel,
+html.web-phone .stream-route-list {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+html.web-phone .stream-route-left {
+  min-height: 0;
+  padding: 64px 16px 8px;
+}
+html.web-phone .stream-route-left-inner {
+  width: 100%;
+  text-align: left;
+}
+html.web-phone .stream-route-title {
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 800;
+}
+html.web-phone .stream-route-meta {
+  font-size: 14px;
+  color: #969ca3;
+}
+html.web-phone .stream-route-panel-shell {
+  margin: 0;
+  border-radius: 24px 24px 0 0;
+}
+html.web-phone .stream-route-chip {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 16px;
+  font-size: 14px;
+}
+html.web-phone .stream-route-list {
+  padding: 10px 12px 110px;
+}
+html.web-phone .stream-route-card-row {
+  margin-bottom: 10px;
+}
+html.web-phone .stream-route-card {
+  min-height: 68px;
+  border-radius: 12px;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.05);
+}
+html.web-phone .stream-route-card-heading {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+html.web-phone .stream-route-card-line {
+  font-size: 12px;
+  line-height: 18px;
+  color: #969ca3;
+  white-space: normal;
+}
+html.web-phone .stream-route-group-title,
+html.web-phone .stream-route-addon-heading {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Player sheets: smaller secondary controls. */
+html.web-phone #player .player-audio-control-title,
+html.web-phone #player .player-audio-control-value,
+html.web-phone #player .player-dialog-step,
+html.web-phone #player .player-audio-support-message,
+html.web-phone #player .player-dialog-support-message {
+  font-size: 13px;
+}
+html.web-phone #player .player-audio-step-row button,
+html.web-phone #player .player-dialog-step {
+  min-width: 40px;
+  min-height: 36px;
+}
+
+/* Home card text on phones (TV rules are more specific than the generic ones). */
+html.web-phone .home-screen-shell .home-continue-card .home-continue-title,
+html.web-phone .home-shell .home-continue-card .home-continue-title {
+  font-size: 14px !important;
+  line-height: 1.2 !important;
+}
+html.web-phone .home-screen-shell .home-continue-card .home-continue-badge,
+html.web-phone .home-shell .home-continue-card .home-continue-badge {
+  font-size: 11px !important;
+  padding: 3px 8px !important;
+}
+html.web-phone .home-screen-shell .home-continue-card .home-continue-subtitle,
+html.web-phone .home-screen-shell .home-continue-card .home-continue-episode {
+  font-size: 12px !important;
+}
+
+/* Episode cards on phones: 296 × 184 horizontal cards (TV rules are more specific). */
+html.web-phone .series-detail-shell .series-episode-card {
+  width: 296px !important;
+  min-width: 296px !important;
+  max-width: 296px !important;
+  height: 184px !important;
+  min-height: 0 !important;
+  border-radius: 12px !important;
+}
+html.web-phone .series-detail-shell .series-episode-thumb,
+html.web-phone .series-detail-shell .series-episode-image,
+html.web-phone .series-detail-shell .series-episode-overlay {
+  height: 184px !important;
+}
+html.web-phone .series-detail-shell .series-episode-track {
+  height: auto !important;
+  gap: 12px;
+}
+html.web-phone .series-detail-shell .series-episode-copy {
+  height: auto !important;
+  padding: 10px 12px !important;
+  gap: 4px;
+}
+html.web-phone .series-detail-shell .series-episode-badge {
+  height: auto !important;
+  padding: 2px 6px !important;
+  border-radius: 5px !important;
+  font-size: 9px !important;
+  line-height: 1.4 !important;
+  width: auto !important;
+}
+html.web-phone .series-detail-shell .series-episode-title {
+  font-size: 14px !important;
+  line-height: 1.25 !important;
+  height: auto !important;
+}
+html.web-phone .series-detail-shell .series-episode-overview {
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+  height: auto !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+html.web-phone .series-detail-shell .series-episode-meta {
+  font-size: 10px !important;
+  height: auto !important;
+}
+html.web-phone .series-detail-shell .series-episode-status {
+  width: 32px !important;
+  height: 32px !important;
+}
+html.web-phone .series-detail-shell .series-season-row {
+  gap: 8px;
 }

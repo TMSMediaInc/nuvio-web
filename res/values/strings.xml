@@ -3177,6 +3177,14 @@
     <string name="auth_qr_open_link_web">Open the sign-in page</string>
     <string name="plugin_runtime_heading_web">Browser plugin runtime</string>
     <string name="player_web_fullscreen">Full screen</string>
+    <string name="player_web_lock">Lock controls</string>
+    <string name="player_web_unlock">Unlock</string>
+    <string name="player_web_tap_to_unlock">Tap to unlock</string>
+    <string name="player_web_locked">Controls locked</string>
+    <string name="player_web_replay">Back 10 seconds</string>
+    <string name="player_web_forward">Forward 10 seconds</string>
+    <string name="player_web_volume">Volume</string>
+    <string name="player_web_brightness">Brightness</string>
     <string name="player_web_exit_fullscreen">Exit full screen</string>
     <string name="plugin_runtime_ready_web">Plugins run in a sandbox in this browser; their requests go through the Nuvio Web server</string>
     <string name="plugin_runtime_unsupported_web">Plugin execution is unavailable in this browser</string>

@@ -170,6 +170,15 @@ export function createPlayerScreenMethods69() {
       return true;
     },
     onPointerSurfaceActivate(target) {
+      // Web buttons (Back, Full screen, the phone chrome) are not TV focusables.
+      const webAction = target?.closest?.("[data-player-web-action]");
+      if (webAction) {
+        const action = String(webAction.dataset.playerWebAction || "");
+        if (action === "surface" || action === "seek") {
+          return false; // handled by the chrome's own pointer listeners
+        }
+        return this.handleWebPlayerAction?.(action, webAction) || false;
+      }
       if (
         !target ||
         this.isExternalFrameMode() ||

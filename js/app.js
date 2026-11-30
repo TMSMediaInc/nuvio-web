@@ -820,6 +820,11 @@ async function bootstrapApp() {
   Platform.init();
   if (Platform.isWeb()) {
     installWebChrome({ Router, items: ROOT_SIDEBAR_ITEMS, iconMarkup, itemLabel });
+    // A browser reload must not land on the profile picker: remember the last
+    // profile by default (the setting stays changeable in Settings → Advanced).
+    if (LocalStore.get("rememberLastProfile", undefined) === undefined) {
+      ProfileManager.setRememberLastProfileEnabled(true);
+    }
   }
   setupPluginServiceLifecycle();
   if (shouldDisableTizenPluginSupport()) {

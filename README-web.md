@@ -23,10 +23,20 @@ only the lock on the door.
 
 The TV sidebar is replaced by a floating bottom bar (Home, Search, Library, Settings) on every
 screen size, like the Nuvio mobile app; pushed screens such as a title or its sources get a round
-**Back** button in the top-left corner, and the player has its own Back button top-left and a
-**Full screen** button next to the time. Double-clicking the video or pressing F also toggles full
-screen on a computer. Phones get a phone layout in both portrait and landscape; the Home Videos
-upload screen lives under Settings → Content & Discovery.
+**Back** button in the top-left corner. Reloading the page reopens the screen you were on and
+keeps your profile (Settings → Advanced → Remember Last Profile turns that off). Phones get the
+mobile layout in both portrait and landscape; the Home Videos upload screen lives under
+Settings → Content & Discovery.
+
+**The player on a phone** is the mobile app's player: Back top-left, Lock and Full screen
+top-right, replay 10 s / play / forward 10 s in the middle, the title, a draggable seek bar and
+the Subtitles, Audio, Chapters, Sources, Episodes, Speed, Aspect and Info buttons at the bottom.
+Tap the video to show or hide the controls, double-tap the left or right side to jump 10 s (keep
+tapping to add up), drag sideways to scrub, drag up or down on the right for volume and on the
+left for brightness, and hold the video to play at 2× while you hold. Starting a source goes full
+screen in landscape on Android; on an iPhone, Safari only allows the video itself to go full
+screen, which the Full screen button does with Apple's player. On a computer the TV controls
+stay, with Back top-left, a Full screen button next to the time, double-click and the F key.
 
 Install it as an app for a full-screen, dock/home-screen experience:
 
