@@ -89,14 +89,14 @@ import { isStreamEmptyStateVisible } from "./streamEmptyState.js";
 
 import { streamMergeKey, mergeStreamItem, STREAM_BADGE_LIMIT, detectQuality } from "./streamScreenHelpers-01-stream-badge-limit.js";
 
-// Torrent (infoHash), YouTube-id and external-app streams cannot play in a
-// plain browser: no EngineFS companion, no native player hand-off.
+// Torrent (infoHash) streams cannot play in a plain browser: no EngineFS
+// companion. External-app and YouTube streams open in a new tab instead.
 function isBrowserUnsupportedStreamEntry(entry = {}) {
   if (!Platform.isWeb() || entry?.url) {
     return false;
   }
   const raw = entry?.raw || {};
-  return Boolean(entry?.infoHash || raw.infoHash || entry?.ytId || raw.ytId || entry?.externalUrl || raw.externalUrl);
+  return Boolean(entry?.infoHash || raw.infoHash) && !(entry?.externalUrl || raw.externalUrl || entry?.ytId || raw.ytId);
 }
 
 export function flattenStreams(streamResult) {

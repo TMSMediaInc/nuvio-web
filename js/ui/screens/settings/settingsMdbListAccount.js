@@ -4,6 +4,7 @@ import { MdbListLibrary } from "../../../data/repository/mdbListLibrary.js";
 import { ProfileManager } from "../../../core/profile/profileManager.js";
 import { QrCodeGenerator, t, escapeHtml, escapeAttribute } from "./settingsScreenContext.js";
 import { I18n } from "../../../i18n/index.js";
+import { renderWebOpenLink } from "../../../platform/web/webLinks.js";
 
 export function stopMdbListAuthorization() {
   this.mdbListAuthNonce = (this.mdbListAuthNonce || 0) + 1;
@@ -51,7 +52,7 @@ export function openMdbListAuthorization() {
       if (!current()) return;
       show(
         t("mdblist_awaiting_instruction"),
-        `<div class="settings-debrid-auth-body"><canvas class="settings-debrid-auth-qr" data-mdblist-qr aria-label="${escapeAttribute(t("mdblist_qr_description"))}"></canvas><div class="settings-debrid-auth-code">${escapeHtml(session.userCode)}</div><div class="settings-debrid-auth-url">${escapeHtml(session.url)}</div></div>`
+        `<div class="settings-debrid-auth-body"><canvas class="settings-debrid-auth-qr" data-mdblist-qr aria-label="${escapeAttribute(t("mdblist_qr_description"))}"></canvas><div class="settings-debrid-auth-code">${escapeHtml(session.userCode)}</div><div class="settings-debrid-auth-url">${escapeHtml(session.url)}</div>${renderWebOpenLink(session.completeUrl || session.url)}</div>`
       );
       await this.render({ refreshModel: false });
       const poll = async () => {

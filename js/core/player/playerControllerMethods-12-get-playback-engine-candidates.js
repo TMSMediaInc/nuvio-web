@@ -1,3 +1,4 @@
+import { WebPlaybackProxy } from "../../platform/web/webPlaybackProxy.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./playerController.js";
 
@@ -197,6 +198,9 @@ export function createPlayerControllerMethods12() {
     },
     teardownHlsInstance() {
       this.clearHlsBufferStallWarning();
+      if (Platform.isWeb()) {
+        WebPlaybackProxy.release();
+      }
       if (!this.hlsInstance) {
         return;
       }

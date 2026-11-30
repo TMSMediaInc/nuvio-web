@@ -1,4 +1,6 @@
 import { activeStreamLinkProfile } from "../../../data/local/streamLinkCacheStore.js";
+import { Platform } from "../../../platform/index.js";
+import { openExternal } from "../../../platform/web/webLinks.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./streamScreen.js";
 
@@ -30,6 +32,17 @@ export function createStreamScreenMethods10() {
       if (selected.browserUnsupported) {
         this.showStreamToast(t("player_error_browser_stream_unsupported", {}, "This stream type isn't supported in the browser."));
         return;
+      }
+      if (Platform.isWeb() && !selected.url) {
+        // External-app streams and YouTube ids have no in-page player here:
+        // hand them to a new tab, as a TV hands them to the native app.
+        const raw = selected.raw || {};
+        const external = selected.externalUrl || raw.externalUrl || null;
+        const ytId = selected.ytId || raw.ytId || null;
+        const target = external || (ytId ? `https://www.youtube.com/watch?v=${encodeURIComponent(ytId)}` : null);
+        if (target && openExternal(target)) {
+          return;
+        }
       }
       streamRepository.setLocalPluginSearchPaused(true);
       const playerStreamCandidates = this.getFilteredStreams();

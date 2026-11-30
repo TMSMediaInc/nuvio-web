@@ -2,9 +2,9 @@
 //
 //   GET  /relay/probe/<opts>/<path>?<query>   → playability decision (JSON)
 //   GET  /relay/<opts>/<path>?<query>         → passthrough (Range + header injection,
-//                                               m3u8 rewriting) or fMP4 remux
-//   GET  /relay/hls/<sessionId>/index.m3u8    → transcoded HLS playlist
-//   GET  /relay/hls/<sessionId>/<segment>.ts  → transcoded segment
+//                                               m3u8 rewriting)
+//   GET  /relay/hls/<sessionId>/index.m3u8    → HLS session master playlist
+//   GET  /relay/hls/<sessionId>/<file>        → media playlists, segments, subtitles
 //   GET  /relay/nuvioReport=1&nuvioTrace=<id>/ → redirect report for a traced request
 //
 // The session cookie is enforced by the global onRequest hook. Sources are
@@ -22,13 +22,12 @@ import {
   looksLikePlaylist,
   parseRelayRequest,
   rewritePlaylist,
-  withRelayMode,
   type RelayOpts
 } from "../lib/relayOpts.js";
 import {
   FfprobeError,
   ProbeCache,
-  probeCacheKey,
+  parseClientCaps,
   probeSource,
   type ProbeDecision
 } from "../lib/relayProbe.js";
@@ -37,10 +36,8 @@ import {
   ProcessSlots,
   RelayBusyError,
   TraceReports,
-  isSessionId,
   isServableFile,
-  remuxArgs,
-  spawnFfmpeg
+  isSessionId
 } from "../lib/relaySessions.js";
 
 const PLAYLIST_MAX_BYTES = 8 * 1024 * 1024;
@@ -55,6 +52,16 @@ const PASSTHROUGH_RESPONSE_HEADERS = [
 ];
 const PLAYLIST_TYPE = "application/vnd.apple.mpegurl";
 
+export interface ProbeTrack {
+  index: number;
+  codec: string;
+  language: string | null;
+  title: string | null;
+  channels?: number | null;
+  isDefault: boolean;
+  forced?: boolean;
+}
+
 export interface ProbeResponse {
   mode: ProbeDecision["mode"];
   /** Path the player should load (same origin): /relay/<opts>/<path> or /relay/hls/<id>/index.m3u8. */
@@ -63,6 +70,10 @@ export interface ProbeResponse {
   videoCodec: string | null;
   audioCodec: string | null;
   durationMs: number | null;
+  /** How the HLS session delivers the video: copied as-is or re-encoded. */
+  videoMode?: "copy" | "encode" | null;
+  audioTracks: ProbeTrack[];
+  subtitleTracks: ProbeTrack[];
   /** Only for mode "hls". */
   sessionId?: string;
   /** True when ffprobe failed and "direct" is a guess. */
@@ -154,9 +165,11 @@ export async function registerRelay(app: FastifyInstance) {
     ffmpegPath: config.FFMPEG_PATH,
     cacheDir: path.join(config.DATA_PATH, "relay-cache"),
     slots,
-    idleTimeoutMs: config.RELAY_IDLE_TIMEOUT_MS,
+    idleTimeoutMs: config.RELAY_SESSION_IDLE_MS,
     maxDurationMs: config.RELAY_MAX_DURATION_MS,
-    hwaccel: process.env.FFMPEG_HWACCEL,
+    segmentSeconds: config.RELAY_SEGMENT_SECONDS,
+    maxHeight: config.RELAY_MAX_HEIGHT,
+    hwaccel: config.FFMPEG_HWACCEL,
     logger: app.log
   });
   await hls.start();
@@ -178,11 +191,13 @@ export async function registerRelay(app: FastifyInstance) {
     } catch (error) {
       return sendError(reply, error);
     }
-    const { opts, pathAndQuery, sourceUrl } = parsed;
+    const { opts, sourceUrl } = parsed;
+    const caps = parseClientCaps(new URLSearchParams(opts.raw).get("nuvioCaps"));
     const decision = await probeSource(sourceUrl, opts.headers, {
       ffprobePath: config.FFPROBE_PATH,
       timeoutMs: 20_000,
       cache: probeCache,
+      caps,
       onError: (error: FfprobeError) =>
         request.log.warn(
           { err: error.message, stderr: error.stderr },
@@ -196,16 +211,35 @@ export async function registerRelay(app: FastifyInstance) {
       container: decision.container,
       videoCodec: decision.videoCodec,
       audioCodec: decision.audioCodec,
-      durationMs: decision.durationMs
+      durationMs: decision.durationMs,
+      videoMode: null,
+      audioTracks: decision.audioTracks.map((track) => ({
+        index: track.index,
+        codec: track.codec,
+        language: track.language,
+        title: track.title,
+        channels: track.channels,
+        isDefault: track.isDefault
+      })),
+      subtitleTracks: decision.subtitleTracks
+        .filter((track) => track.text)
+        .map((track) => ({
+          index: track.index,
+          codec: track.codec,
+          language: track.language,
+          title: track.title,
+          isDefault: track.isDefault,
+          forced: track.forced
+        }))
     };
     if (decision.probeFailed) body.probeFailed = true;
     if (decision.mode === "hls") {
-      const session = hls.create(sourceUrl, opts.headers, decision.audioCodec);
+      const session = hls.create(sourceUrl, opts.headers, decision);
       body.url = `/relay/hls/${session.id}/index.m3u8`;
       body.sessionId = session.id;
+      body.videoMode = session.plan.video ? (session.plan.video.copy ? "copy" : "encode") : null;
     } else {
-      const rawOpts = withRelayMode(opts.raw, decision.mode === "remux" ? "remux" : null);
-      body.url = `/relay/${rawOpts}${pathAndQuery}`;
+      body.url = `/relay/${opts.raw}${parsed.pathAndQuery}`;
     }
     return reply.send(body);
   });
@@ -223,48 +257,45 @@ export async function registerRelay(app: FastifyInstance) {
       const session = hls.get(sessionId);
       if (!session) return reply.code(404).send({ error: "unknown_session" });
       hls.touch(session);
-      const filePath = hls.filePath(session, file);
-      if (!filePath) return reply.code(404).send({ error: "not_found" });
-
-      if (file === "index.m3u8") {
-        try {
-          await hls.ensureStarted(session);
-        } catch (error) {
-          if (error instanceof RelayBusyError) return sendError(reply, error);
-          request.log.error({ err: error, sessionId }, "relay hls session could not start");
-          return reply.code(500).send({ error: "transcode_failed" });
-        }
-        const ready = await hls.waitForPlaylist(session, 15_000);
-        if (!ready) {
-          if (session.state === "failed") {
-            return reply.code(502).send({ error: "transcode_failed" });
-          }
-          return reply.code(503).header("Retry-After", "5").send({ error: "transcode_not_ready" });
-        }
-        let playlist: string;
-        try {
-          playlist = await fsp.readFile(filePath, "utf8");
-        } catch (_) {
-          return reply.code(502).send({ error: "transcode_failed" });
-        }
-        return reply.header("Cache-Control", "no-store").type(PLAYLIST_TYPE).send(playlist);
-      }
-
-      let stat: fs.Stats;
-      try {
-        stat = await fsp.stat(filePath);
-      } catch (_) {
-        return reply.code(404).send({ error: "segment_not_found" });
-      }
       reply.header("Cache-Control", "no-store");
-      reply.header("Content-Length", String(stat.size));
-      reply.type("video/mp2t");
-      return reply.send(fs.createReadStream(filePath));
+
+      let result;
+      try {
+        result = file.endsWith(".m3u8")
+          ? await hls.playlist(session, file)
+          : await hls.segment(session, file);
+      } catch (error) {
+        request.log.error({ err: error, sessionId, file }, "relay hls request failed");
+        return reply.code(500).send({ error: "transcode_failed" });
+      }
+      switch (result.status) {
+        case "body":
+          return reply.type(result.contentType).send(result.body);
+        case "file": {
+          let stat: fs.Stats;
+          try {
+            stat = await fsp.stat(result.path);
+          } catch (_) {
+            return reply.code(404).send({ error: "segment_not_found" });
+          }
+          reply.header("Content-Length", String(stat.size));
+          reply.type(result.contentType);
+          return reply.send(fs.createReadStream(result.path));
+        }
+        case "busy":
+          return reply.code(503).header("Retry-After", "10").send({ error: "relay_busy" });
+        case "not_ready":
+          return reply.code(503).header("Retry-After", "3").send({ error: "transcode_not_ready" });
+        case "failed":
+          return reply.code(502).send({ error: "transcode_failed" });
+        default:
+          return reply.code(404).send({ error: "not_found" });
+      }
     }
   );
 
   // -------------------------------------------------------------------------
-  // Passthrough / remux / redirect report
+  // Passthrough / redirect report
 
   app.route({
     method: ["GET", "HEAD"],
@@ -291,11 +322,6 @@ export async function registerRelay(app: FastifyInstance) {
       } catch (error) {
         return sendError(reply, error);
       }
-
-      const wantsRemux =
-        opts.mode === "remux" ||
-        probeCache.get(probeCacheKey(sourceUrl, opts.headers))?.mode === "remux";
-      if (wantsRemux) return remux(request, reply, sourceUrl, opts);
       return passthrough(request, reply, sourceUrl, opts);
     }
   });
@@ -392,60 +418,6 @@ export async function registerRelay(app: FastifyInstance) {
         );
       }
     });
-    return reply.send(guard);
-  }
-
-  async function remux(
-    request: FastifyRequest,
-    reply: FastifyReply,
-    sourceUrl: string,
-    opts: RelayOpts
-  ) {
-    reply.header("Cache-Control", "no-store");
-    reply.header("Accept-Ranges", "none");
-    reply.type("video/mp4");
-    if (request.method === "HEAD") return reply.code(200).send();
-
-    let release: () => void;
-    try {
-      release = slots.acquire();
-    } catch (error) {
-      return sendError(reply, error);
-    }
-    const proc = spawnFfmpeg(
-      config.FFMPEG_PATH,
-      remuxArgs({ url: sourceUrl, headers: opts.headers }),
-      "pipe"
-    );
-    let clientClosed = false;
-    const stop = () => {
-      clientClosed = true;
-      proc.kill();
-    };
-    reply.raw.once("close", () => {
-      if (!reply.raw.writableFinished) stop();
-    });
-    proc.exit.then((code) => {
-      release();
-      if (code !== 0 && !clientClosed) {
-        request.log.error(
-          { code, source: sourceUrl, stderr: proc.stderrTail() },
-          "relay remux failed"
-        );
-      }
-    });
-
-    const stdout = proc.child.stdout as Readable;
-    const guard = idleGuard(config.RELAY_IDLE_TIMEOUT_MS, stop);
-    pipeline(stdout, guard, (error) => {
-      if (error && !clientClosed) {
-        request.log.warn(
-          { err: error.message, source: sourceUrl },
-          "relay remux stream ended with error"
-        );
-      }
-    });
-    reply.code(200);
     return reply.send(guard);
   }
 }

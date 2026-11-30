@@ -31,11 +31,32 @@
     },
     {
       "name": "Dev",
-      "title": "MKV h264/aac (relay remux)",
+      "title": "MKV h264/aac (relay HLS copy)",
       "url": "http://localhost:4174/dev/media/sample-remux.mkv",
       "behaviorHints": {
         "filename": "sample-remux.mkv"
       }
+    },
+    {
+      "name": "Dev",
+      "title": "MKV h264 · English AAC + French AC3 + SRT subs (HLS copy, 60 s)",
+      "url": "http://localhost:4174/dev/media/sample-multi.mkv",
+      "behaviorHints": {
+        "filename": "sample-multi.mkv"
+      }
+    },
+    {
+      "name": "Dev",
+      "title": "MP4 h264/ac3 (silent in Chrome without the relay)",
+      "url": "http://localhost:4174/dev/media/sample-ac3.mp4",
+      "behaviorHints": {
+        "filename": "sample-ac3.mp4"
+      }
+    },
+    {
+      "name": "Dev",
+      "title": "External link (opens in a new tab)",
+      "externalUrl": "https://example.com/"
     },
     {
       "name": "Dev",

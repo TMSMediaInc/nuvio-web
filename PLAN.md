@@ -391,17 +391,31 @@ sync for TVs.
 
 - `GET /proxy?url=<https url>`: session required; `http(s)` only; DNS-resolved target must not be
   loopback/RFC1918/link-local/CGNAT/metadata; ports 80/443 only; forwards method/body/headers
-  minus cookies; 10 MiB body cap, 30 s timeout, 60 req/min per session; returns upstream headers
-  (lowercased) so plugins and add-ons behave as on TV. Also used for cross-origin images that the
-  hero/poster workers draw to canvas.
+  minus cookies (API tokens the app attaches for Trakt/SIMKL/MDBList/Debrid are passed on); 10
+  MiB body cap, 30 s timeout, 600 req/min per session; returns upstream headers (lowercased) so
+  plugins and add-ons behave as on TV. Also used for cross-origin images that the hero/poster
+  workers draw to canvas. The web fetch wrapper (`js/platform/web/webFetchCredentials.js`)
+  retries any cross-origin request the browser refused (CORS) through it, so integrations that
+  call third-party APIs directly keep working; it also sends the page to `/login` on a same-origin
+  401 (expired family-password session).
 - `GET /relay/<opts>/<path>`: same URL grammar as the TV companion
   (`d=<origin>&h=Name:<value>&nuvioTrace=<id>`), so upstream's `routeAdaptiveProxyRequest` and
-  redirect tracing work unchanged. Decision per stream after an `ffprobe`:
-  - browser-playable container+codecs → pass-through with Range and header injection;
-  - MKV with H.264 + AAC → remux to fragmented MP4 (`-c copy`), no CPU cost;
-  - HEVC/AC3/EAC3/DTS/TrueHD → transcode to H.264/AAC HLS (`/relay/.../index.m3u8`), hardware
-    acceleration if the LXC exposes a GPU, else software with a concurrent-job cap (2) and a
-    max duration/size guard; idle sessions are reaped after 60 s.
+  redirect tracing work unchanged. Every remote progressive stream is probed (`ffprobe`, with
+  the browser's decode capabilities in `nuvioCaps=`), because the extension says nothing about
+  the audio inside; manifests (`.m3u8`/`.mpd`) and the library's own MP4s are not. Decision:
+  - MP4/WebM with codecs this browser decodes and a single audio track → direct (pass-through
+    with Range and header injection only when headers are needed);
+  - everything else → an on-demand HLS session (`/relay/hls/<id>/index.m3u8`,
+    `server/src/lib/relaySessions.ts`): video copied when the browser decodes it (H.264 8-bit,
+    HEVC when `nuvioCaps` says so, never Dolby Vision profile 5) else encoded to H.264 ≤1080p
+    with HDR tone-mapping, hardware acceleration if the LXC exposes a GPU; **every** audio track
+    becomes an AAC rendition (AAC copied) so the player's audio menu switches between them; text
+    subtitle tracks (SRT/ASS/tx3g) become WebVTT renditions. The server writes uniform VOD
+    playlists from the probed duration and runs ffmpeg from the requested segment with
+    `-copyts`, restarting it when the player seeks outside the produced window, so seeking works
+    anywhere without transcoding the whole file first. Concurrent-process cap (2), max duration
+    (4 h), segments pruned behind the playhead, sessions dropped 5 min after the player's last
+    request (the player pings the master playlist every 30 s while open).
 - `GET /tracks/<url>` → audio/subtitle track listing (ffprobe), matching the upstream
   `localMediaTracksRepository` browser branch; `GET /subtitles.vtt?from=<url>` → fetch + SRT/ASS→VTT.
 
@@ -543,3 +557,7 @@ Decided 2026-11-28: recommended defaults for all seven.
    official backend settings imported from the release package by
    `deploy/import-official-env.sh`). The Phase 2 account-less sync stays available as
    `NUVIO_WEB_SYNC=local`. Decided 2026-11-29.
+10. **Playback parity** (after the first real streams): add-on streams are mostly MKV/MP4 with
+    AC3/EAC3/DTS audio, which played silently or not at all. The relay now probes every stream
+    and serves an on-demand, seekable HLS session with per-track audio and subtitle renditions
+    (§5.4); the remux-to-MP4 mode is gone. Decided 2026-11-29.

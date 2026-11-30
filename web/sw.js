@@ -18,7 +18,8 @@ const BYPASS_PREFIXES = [
   "/logout",
   "/.well-known/",
   "/web.env.js",
-  "/nuvio.env.js"
+  "/nuvio.env.js",
+  "/web-build.json"
 ];
 const SHELL_PATTERN = /\.(?:js|css|json|png|svg|webp|woff2?|ttf|wasm|html|webmanifest)$/i;
 

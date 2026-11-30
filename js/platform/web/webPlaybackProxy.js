@@ -5,15 +5,83 @@ import { createPlaybackProxyRedirectTrace } from "../playbackProxyRedirectTrace.
 // companion proxies (`/relay/d=<origin>&h=<Name>:<value>&nuvioTrace=<id>/<path>`)
 // so the player's redirect tracing and adaptive request routing stay unchanged.
 // The Nuvio Web server serves it: header injection and pass-through for
-// browser-playable streams, remux to MP4 or transcode to HLS for the rest.
-// `/relay/probe/...` tells the client which of those it will get.
+// browser-playable streams, an on-demand HLS session (video copied or
+// re-encoded, every audio track as a switchable rendition, text subtitles as
+// WebVTT) for the rest. `/relay/probe/...` tells the client which it gets.
 
 const HOP_BY_HOP_HEADERS = new Set(["connection", "content-length", "host", "range", "transfer-encoding"]);
 
-// Containers a browser <video> cannot open natively: the relay remuxes or
-// transcodes them, so these always go through the probe.
-const PROBE_EXTENSIONS = /\.(?:mkv|avi|wmv|flv|ts|m2ts|mts|mpg|mpeg|vob|divx|rm|rmvb|asf|ogm)(?:$|[?#])/i;
+// Adaptive manifests are played by hls.js / dash.js and only need header
+// injection; every other remote file is probed, because the extension says
+// nothing about the audio codec inside (an .mp4 with AC3 or EAC3 plays
+// silently in Chrome and Firefox).
+const MANIFEST_EXTENSIONS = /\.(?:m3u8|m3u|mpd|ism|isml)(?:$|[?#])/i;
 const PROBE_TIMEOUT_MS = 25000;
+
+let cachedCaps = null;
+let keepAliveTimer = null;
+// The server drops an HLS session RELAY_SESSION_IDLE_MS after its last
+// request; hls.js stops asking once the file is buffered or playback is
+// paused, so the player pings the master playlist while it is open.
+const KEEP_ALIVE_INTERVAL_MS = 30000;
+
+function stopKeepAlive() {
+  if (keepAliveTimer) {
+    clearInterval(keepAliveTimer);
+    keepAliveTimer = null;
+  }
+}
+
+function startKeepAlive(masterUrl) {
+  stopKeepAlive();
+  keepAliveTimer = setInterval(() => {
+    fetch(masterUrl, { credentials: "include", cache: "no-store" })
+      .then((response) => {
+        if (response.status === 404) {
+          stopKeepAlive();
+        }
+      })
+      .catch(() => {});
+  }, KEEP_ALIVE_INTERVAL_MS);
+}
+
+// What this browser decodes on its own, so the relay copies instead of
+// re-encoding: HEVC (Safari, Chrome with hardware decoding) and Dolby Digital
+// in MP4 (Safari).
+export function detectBrowserCaps() {
+  if (cachedCaps) {
+    return cachedCaps;
+  }
+  const caps = [];
+  try {
+    const video = globalThis.document?.createElement?.("video");
+    const canPlay = (type) => Boolean(video?.canPlayType?.(type));
+    const mseSupports = (type) => {
+      try {
+        return Boolean(globalThis.MediaSource?.isTypeSupported?.(type));
+      } catch (_) {
+        return false;
+      }
+    };
+    if (
+      mseSupports('video/mp4; codecs="hvc1.1.6.L120.B0"') ||
+      mseSupports('video/mp4; codecs="hev1.1.6.L120.B0"') ||
+      canPlay('video/mp4; codecs="hvc1.1.6.L120.B0"')
+    ) {
+      caps.push("hevc");
+    }
+    if (canPlay('audio/mp4; codecs="ac-3"')) {
+      caps.push("ac3");
+    }
+    if (canPlay('audio/mp4; codecs="ec-3"')) {
+      caps.push("eac3");
+    }
+  } catch (_) {
+    // Feature detection failed: the relay assumes the lowest common denominator.
+  }
+  cachedCaps = caps;
+  return caps;
+}
 
 function normalizeHeaderEntries(headers = {}) {
   if (!headers || typeof headers !== "object") {
@@ -63,14 +131,28 @@ export function buildWebRelayUrl(baseUrl, sourceUrl, headers = {}, traceId = nul
   const options = new URLSearchParams();
   options.set("d", `${source.protocol}//${source.host}`);
   if (/^[0-9a-f]{32}$/.test(traceId || "")) options.set("nuvioTrace", traceId);
+  const caps = detectBrowserCaps();
+  if (caps.length) options.set("nuvioCaps", caps.join(","));
   normalizeHeaderEntries(headers).forEach(([key, value]) => {
     options.append("h", `${key}:${encodeURIComponent(value)}`);
   });
   return `${baseUrl}/${options.toString()}${source.pathname || "/"}${source.search}`;
 }
 
+function isSameOrigin(sourceUrl = "") {
+  try {
+    return new URL(sourceUrl).origin === globalThis.location?.origin;
+  } catch (_) {
+    return false;
+  }
+}
+
 function needsProbe(sourceUrl = "", headers = {}) {
-  return normalizeHeaderEntries(headers).length > 0 || PROBE_EXTENSIONS.test(String(sourceUrl || ""));
+  if (normalizeHeaderEntries(headers).length > 0) {
+    return true;
+  }
+  // The library serves its own browser-ready MP4s; manifests go to hls.js/dash.js.
+  return !isSameOrigin(sourceUrl) && !MANIFEST_EXTENSIONS.test(String(sourceUrl || ""));
 }
 
 export const WebPlaybackProxy = {
@@ -99,7 +181,13 @@ export const WebPlaybackProxy = {
     }
   },
 
+  /** Stops the HLS session keep-alive (the player tore the stream down). */
+  release() {
+    stopKeepAlive();
+  },
+
   async resolve(sourceUrl = "", headers = {}) {
+    stopKeepAlive();
     const originalUrl = String(sourceUrl || "").trim();
     if (!this.requiresProxy(originalUrl, headers)) {
       return { status: "not-required", url: originalUrl, proxied: false };
@@ -118,29 +206,31 @@ export const WebPlaybackProxy = {
     const probe = await this.probe(proxyUrl);
     const headerNames = normalizeHeaderEntries(headers).map(([key]) => key);
     if (probe?.mode === "hls" && probe.url) {
+      const masterUrl = new URL(probe.url, globalThis.location?.href || baseUrl).toString();
+      startKeepAlive(masterUrl);
       return {
         status: "success",
-        url: new URL(probe.url, globalThis.location?.href || baseUrl).toString(),
+        url: masterUrl,
         proxied: true,
         relayMode: "hls",
+        videoMode: probe.videoMode || null,
         sourceType: "application/vnd.apple.mpegurl",
         redirectReportUrl: null,
         baseUrl,
         headerNames
       };
     }
-    if (probe?.mode === "direct" && !headerNames.length) {
-      // Browser-playable and nothing to inject: play the source directly.
+    if (!headerNames.length && (probe?.mode === "direct" || !probe)) {
+      // Browser-playable (or unknown) and nothing to inject: play the source
+      // directly, as the TV apps do.
       return { status: "not-required", url: originalUrl, proxied: false, relayMode: "direct" };
     }
-    const relayedUrl =
-      probe?.mode === "remux" && probe.url ? new URL(probe.url, globalThis.location?.href || baseUrl).toString() : proxyUrl;
     return {
       status: "success",
-      url: relayedUrl,
+      url: proxyUrl,
       proxied: true,
-      relayMode: probe?.mode || "direct",
-      sourceType: probe?.mode === "remux" ? "video/mp4" : null,
+      relayMode: "direct",
+      sourceType: null,
       redirectReportUrl: redirectTrace?.reportUrl || null,
       baseUrl,
       headerNames

@@ -52,11 +52,22 @@ const schema = z.object({
   PROXY_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
   RELAY_MAX_CONCURRENT: z.coerce.number().int().positive().default(2),
   RELAY_IDLE_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
+  // An HLS session (and its ffmpeg) is dropped this long after the player's
+  // last request. The player pings the session while it is open, paused too.
+  RELAY_SESSION_IDLE_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(5 * 60 * 1000),
   RELAY_MAX_DURATION_MS: z.coerce
     .number()
     .int()
     .positive()
     .default(4 * 60 * 60 * 1000),
+  // HLS session segment length and the largest height an encoded (not
+  // copied) video is delivered at.
+  RELAY_SEGMENT_SECONDS: z.coerce.number().int().min(2).max(10).default(4),
+  RELAY_MAX_HEIGHT: z.coerce.number().int().min(360).max(2160).default(1080),
   // Dev only: lets /proxy and /relay reach localhost / private networks.
   ALLOW_PRIVATE_TARGETS: booleanish,
   LOG_LEVEL: z.string().default("info"),

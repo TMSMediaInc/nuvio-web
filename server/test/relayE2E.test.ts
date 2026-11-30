@@ -43,6 +43,72 @@ function generate(dir: string, name: string, extra: string[]): string {
   return file;
 }
 
+// 10 s clip: h264 video, English AAC + French AC3 audio, an SRT subtitle with
+// one cue in the second 4 s segment.
+function generateMulti(dir: string, name: string): string {
+  const subs = path.join(dir, "multi.srt");
+  fs.writeFileSync(subs, "1\n00:00:05,000 --> 00:00:07,000\nWorld\n\n");
+  const file = path.join(dir, name);
+  const result = spawnSync(
+    FFMPEG,
+    [
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc=duration=10:size=160x120:rate=12",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=440:duration=10",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=frequency=880:duration=10",
+      "-i",
+      subs,
+      "-map",
+      "0:v",
+      "-map",
+      "1:a",
+      "-map",
+      "2:a",
+      "-map",
+      "3:s",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-g",
+      "12",
+      "-c:a:0",
+      "aac",
+      "-c:a:1",
+      "ac3",
+      "-c:s",
+      "srt",
+      "-metadata:s:a:0",
+      "language=eng",
+      "-metadata:s:a:1",
+      "language=fre",
+      "-metadata:s:s:0",
+      "language=eng",
+      "-disposition:a:0",
+      "default",
+      "-t",
+      "10",
+      file
+    ],
+    { stdio: ["ignore", "ignore", "pipe"] }
+  );
+  if (result.status !== 0)
+    throw new Error(`ffmpeg fixture ${name} failed: ${result.stderr?.toString()}`);
+  return file;
+}
+
 interface Origin {
   server: http.Server;
   origin: string;
@@ -150,6 +216,7 @@ describeFfmpeg("relay end-to-end", () => {
     ]);
     generate(fixtures, "clip.mkv", ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac"]);
     generate(fixtures, "legacy.mkv", ["-c:v", "mpeg2video", "-pix_fmt", "yuv420p", "-c:a", "ac3"]);
+    generateMulti(fixtures, "multi.mkv");
     mp4Size = fs.statSync(path.join(fixtures, "clip.mp4")).size;
     origin = await startOrigin(fixtures);
 
@@ -320,7 +387,19 @@ describeFfmpeg("relay end-to-end", () => {
     ).toBe(400);
   });
 
-  it("probes an mkv as remux and remuxes it to fragmented mp4", async () => {
+  async function collect(url: string, attempts = 150): Promise<string> {
+    let last = "";
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      const response = await app.inject({ url, cookies });
+      last = `${response.statusCode}`;
+      if (response.statusCode === 200) return response.body;
+      if (response.statusCode !== 503) break;
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    throw new Error(`${url} did not become ready (${last})`);
+  }
+
+  it("probes an mkv with browser codecs as an hls session that copies the video", async () => {
     const probe = await app.inject({
       url: relayUrl("/relay/probe", `${origin.origin}/clip.mkv`),
       cookies
@@ -328,82 +407,36 @@ describeFfmpeg("relay end-to-end", () => {
     expect(probe.statusCode).toBe(200);
     const body = probe.json();
     expect(body).toMatchObject({
-      mode: "remux",
-      container: "matroska",
-      videoCodec: "h264",
-      audioCodec: "aac"
-    });
-    expect(body.url).toContain("nuvioMode=remux");
-    expect(body.url).toMatch(/\/clip\.mkv$/);
-
-    const head = await app.inject({ method: "HEAD", url: body.url, cookies });
-    expect(head.statusCode).toBe(200);
-    expect(head.headers["content-type"]).toBe("video/mp4");
-
-    const response = await app.inject({ url: body.url, cookies, headers: { range: "bytes=0-10" } });
-    expect(response.statusCode).toBe(200);
-    expect(response.headers["content-type"]).toBe("video/mp4");
-    expect(response.headers["accept-ranges"]).toBe("none");
-    expect(response.headers["content-length"]).toBeUndefined();
-    const payload = response.rawPayload;
-    expect(payload.length).toBeGreaterThan(1000);
-    expect(payload.subarray(4, 8).toString("latin1")).toBe("ftyp");
-    expect(payload.includes(Buffer.from("moof"))).toBe(true);
-  }, 30_000);
-
-  it("remuxes without the nuvioMode hint when the probe decision is cached", async () => {
-    const response = await app.inject({
-      url: relayUrl("/relay", `${origin.origin}/clip.mkv`),
-      cookies
-    });
-    expect(response.statusCode).toBe(200);
-    expect(response.headers["content-type"]).toBe("video/mp4");
-    expect(response.rawPayload.subarray(4, 8).toString("latin1")).toBe("ftyp");
-  }, 30_000);
-
-  it("transcodes an mpeg2/ac3 mkv to hls", async () => {
-    const probe = await app.inject({
-      url: relayUrl("/relay/probe", `${origin.origin}/legacy.mkv`),
-      cookies
-    });
-    expect(probe.statusCode).toBe(200);
-    const body = probe.json();
-    expect(body).toMatchObject({
       mode: "hls",
       container: "matroska",
-      videoCodec: "mpeg2video",
-      audioCodec: "ac3"
+      videoCodec: "h264",
+      audioCodec: "aac",
+      videoMode: "copy"
     });
     expect(body.url).toMatch(/^\/relay\/hls\/[0-9a-f]{32}\/index\.m3u8$/);
-    expect(body.sessionId).toMatch(/^[0-9a-f]{32}$/);
+    expect(body.audioTracks).toHaveLength(1);
 
-    const playlist = await app.inject({ url: body.url, cookies });
-    expect(playlist.statusCode).toBe(200);
-    expect(playlist.headers["content-type"]).toContain("application/vnd.apple.mpegurl");
-    expect(playlist.headers["cache-control"]).toBe("no-store");
-    expect(playlist.body).toContain("#EXTM3U");
-    expect(playlist.body).toContain("#EXT-X-PLAYLIST-TYPE:EVENT");
+    const master = await app.inject({ url: body.url, cookies });
+    expect(master.statusCode).toBe(200);
+    expect(master.headers["content-type"]).toContain("application/vnd.apple.mpegurl");
+    expect(master.headers["cache-control"]).toBe("no-store");
+    expect(master.body).toContain('#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud"');
+    expect(master.body).toContain('CODECS="avc1.');
+    expect(master.body.trim().endsWith("v.m3u8")).toBe(true);
 
-    // Wait for ffmpeg to finish the 2 s clip so the segment list is final.
-    let final = playlist.body;
-    for (let attempt = 0; attempt < 100 && !final.includes("#EXT-X-ENDLIST"); attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      final = (await app.inject({ url: body.url, cookies })).body;
-    }
-    expect(final).toContain("#EXT-X-ENDLIST");
-    const segment = final.split("\n").find((line) => /^seg\d+\.ts$/.test(line));
-    expect(segment).toBeDefined();
+    const video = await app.inject({ url: `/relay/hls/${body.sessionId}/v.m3u8`, cookies });
+    expect(video.body).toContain("#EXT-X-PLAYLIST-TYPE:VOD");
+    expect(video.body).toContain("#EXT-X-ENDLIST");
+    expect(video.body).toContain("0_00000.ts");
 
-    const segmentResponse = await app.inject({
-      url: `/relay/hls/${body.sessionId}/${segment}`,
-      cookies
-    });
-    expect(segmentResponse.statusCode).toBe(200);
-    expect(segmentResponse.headers["content-type"]).toBe("video/mp2t");
-    expect(Number(segmentResponse.headers["content-length"])).toBe(
-      segmentResponse.rawPayload.length
-    );
-    expect(segmentResponse.rawPayload[0]).toBe(0x47); // MPEG-TS sync byte
+    const segment = await app.inject({ url: `/relay/hls/${body.sessionId}/0_00000.ts`, cookies });
+    expect(segment.statusCode).toBe(200);
+    expect(segment.headers["content-type"]).toBe("video/mp2t");
+    expect(Number(segment.headers["content-length"])).toBe(segment.rawPayload.length);
+    expect(segment.rawPayload[0]).toBe(0x47); // MPEG-TS sync byte
+    const audio = await app.inject({ url: `/relay/hls/${body.sessionId}/1_00000.ts`, cookies });
+    expect(audio.statusCode).toBe(200);
+    expect(audio.rawPayload[0]).toBe(0x47);
 
     expect(
       (await app.inject({ url: `/relay/hls/${body.sessionId}/..%2Findex.m3u8`, cookies }))
@@ -413,9 +446,78 @@ describeFfmpeg("relay end-to-end", () => {
       (await app.inject({ url: `/relay/hls/${body.sessionId}/other.txt`, cookies })).statusCode
     ).toBe(404);
     expect(
+      (await app.inject({ url: `/relay/hls/${body.sessionId}/9_00000.ts`, cookies })).statusCode
+    ).toBe(404);
+    expect(
       (await app.inject({ url: `/relay/hls/${"f".repeat(32)}/index.m3u8`, cookies })).statusCode
     ).toBe(404);
   }, 60_000);
+
+  it("re-encodes an mpeg2/ac3 mkv", async () => {
+    const probe = await app.inject({
+      url: relayUrl("/relay/probe", `${origin.origin}/legacy.mkv`),
+      cookies
+    });
+    const body = probe.json();
+    expect(body).toMatchObject({
+      mode: "hls",
+      videoCodec: "mpeg2video",
+      audioCodec: "ac3",
+      videoMode: "encode"
+    });
+    const segment = await app.inject({ url: `/relay/hls/${body.sessionId}/0_00000.ts`, cookies });
+    expect(segment.statusCode).toBe(200);
+    expect(segment.rawPayload[0]).toBe(0x47);
+  }, 60_000);
+
+  it("exposes every audio track and text subtitle, and restarts ffmpeg on a seek", async () => {
+    const probe = await app.inject({
+      url: relayUrl("/relay/probe", `${origin.origin}/multi.mkv`),
+      cookies
+    });
+    const body = probe.json();
+    expect(body.mode).toBe("hls");
+    expect(body.audioTracks.map((track: { language: string }) => track.language)).toEqual([
+      "eng",
+      "fre"
+    ]);
+    expect(body.subtitleTracks).toHaveLength(1);
+    const base = `/relay/hls/${body.sessionId}`;
+
+    const master = (await app.inject({ url: `${base}/index.m3u8`, cookies })).body;
+    expect(master).toContain('NAME="English · AAC 1.0",DEFAULT=YES');
+    expect(master).toContain('NAME="French · AC3 1.0",DEFAULT=NO');
+    expect(master).toContain('TYPE=SUBTITLES,GROUP-ID="sub",NAME="English"');
+    expect(master).toContain('AUDIO="aud",SUBTITLES="sub"');
+    const audioPlaylist = (await app.inject({ url: `${base}/a1.m3u8`, cookies })).body;
+    expect(audioPlaylist).toContain("2_00000.ts");
+    expect(audioPlaylist.match(/#EXTINF/g)).toHaveLength(3); // 10 s / 4 s
+    const subPlaylist = (await app.inject({ url: `${base}/s0.m3u8`, cookies })).body;
+    expect(subPlaylist).toContain("s0_1.vtt");
+
+    // Seek first: the session starts at segment 2 without producing 0 and 1.
+    const late = await app.inject({ url: `${base}/0_00002.ts`, cookies });
+    expect(late.statusCode).toBe(200);
+    expect(late.rawPayload[0]).toBe(0x47);
+    const cacheDir = path.join(tmp, "data", "relay-cache", body.sessionId);
+    expect(fs.existsSync(path.join(cacheDir, "0_00000.ts"))).toBe(false);
+
+    // Back to the start: a second run from segment 0.
+    const first = await app.inject({ url: `${base}/0_00000.ts`, cookies });
+    expect(first.statusCode).toBe(200);
+    const french = await app.inject({ url: `${base}/2_00001.ts`, cookies });
+    expect(french.statusCode).toBe(200);
+
+    const vtt = await collect(`${base}/s0_1.vtt`);
+    expect(vtt).toContain("WEBVTT");
+    expect(vtt).toMatch(/00:00:05\.\d{3} --> 00:00:07\.\d{3}/);
+    expect(vtt).toContain("World");
+    const emptyVtt = await collect(`${base}/s0_0.vtt`);
+    expect(emptyVtt).not.toContain("World");
+    expect(fs.existsSync(path.join(cacheDir, "s0.r1.vtt"))).toBe(true);
+    expect(fs.existsSync(path.join(cacheDir, "s0.r2.vtt"))).toBe(true);
+    expect((await app.inject({ url: `${base}/0_00003.ts`, cookies })).statusCode).toBe(404);
+  }, 90_000);
 
   it("falls back to direct when the probe fails", async () => {
     const response = await app.inject({

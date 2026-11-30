@@ -138,7 +138,10 @@ describe("GET /proxy forwarding (ALLOW_PRIVATE_TARGETS)", () => {
     expect(response.headers["set-cookie"]).toBeUndefined();
     expect(response.headers["access-control-allow-origin"]).toBeUndefined();
     expect(lastHeaders.cookie).toBeUndefined();
-    expect(lastHeaders.authorization).toBeUndefined();
+    // Integration tokens the app attaches itself are passed on (Trakt, Debrid…);
+    // the session cookie never is.
+    expect(lastHeaders.authorization).toBe("Bearer secret");
+    expect(lastHeaders["x-forwarded-for"]).toBeUndefined();
     expect(lastHeaders.accept).toBe("application/json");
     expect(lastHeaders["user-agent"]).toBe("NuvioWeb/1.0");
   });

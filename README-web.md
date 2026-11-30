@@ -88,9 +88,14 @@ with "This stream type isn't supported in the browser".
   repository URL → Add. Each provider has a **Test** button. Plugin code runs inside a sandbox in
   the browser; its network requests go through the server, which only allows public hosts on
   ports 80 and 443.
-- Streams with custom headers, MKV or unusual codecs play through the server relay (remux or
-  live transcode); the first seconds take a moment longer. Subtitle files are converted to the
-  browser's format on the fly.
+- Streams the browser cannot play as-is (MKV, AC3/EAC3/DTS audio, HEVC on browsers without
+  hardware decoding, more than one audio track) play through the server relay: the video is
+  passed through untouched whenever possible and the audio is converted on the fly, so the first
+  seconds take a moment longer. Every audio track of the file appears in the player's **Audio**
+  menu and embedded text subtitles in the **Subtitles** menu, as on a TV. Seeking anywhere works;
+  a jump far ahead takes a few seconds while the relay starts there.
+- Trakt, SIMKL, MDBList and Debrid sign-ins show an **Open the sign-in page** button next to the
+  code, since the "other device" is this browser.
 
 Add-ons, plugins, watch progress, collections and settings are synced per Nuvio profile through
 the server, so a phone and a laptop see the same state.
@@ -118,8 +123,10 @@ wide screens. The browser's own back button follows Nuvio's navigation.
 ## Limits worth knowing
 
 - Browsers cannot play torrents, so those streams are listed greyed out.
-- Safari (macOS and iOS) cannot play MKV directly; such streams take the HLS relay path, which
-  transcodes while you watch.
+- Sources with a very high bitrate or 4K HEVC on a browser without hardware HEVC decoding are
+  re-encoded by the server's CPU (≤1080p); on the 4-core container that is roughly real time, so
+  the stream may stall. Safari and most Chrome installs decode HEVC natively and skip this.
+- Only two relay conversions run at once (`RELAY_MAX_CONCURRENT`): a third viewer waits.
 - The family password is shared; Nuvio accounts and profiles are per person, as on a TV.
 - Uploads over 20 GB per file are refused (`UPLOAD_MAX_BYTES` on the server).
 

@@ -1,13 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
+  NO_CAPS,
   ProbeCache,
   decideProbe,
   formatFfmpegHeaders,
+  h264CodecsAttribute,
   normalizeContainer,
+  parseClientCaps,
   probeCacheKey,
-  type FfprobeOutput
+  type ClientCaps,
+  type FfprobeOutput,
+  type FfprobeStream
 } from "../src/lib/relayProbe.js";
-import { hlsArgs, hwAccelArgs, isServableFile, remuxArgs } from "../src/lib/relaySessions.js";
+import {
+  audioRenditionName,
+  hwAccelArgs,
+  isServableFile,
+  planSession,
+  sessionArgs
+} from "../src/lib/relaySessions.js";
 
 function fixture(
   format: string,
@@ -17,16 +28,29 @@ function fixture(
   extra: Partial<FfprobeOutput> = {}
 ): FfprobeOutput {
   const streams: FfprobeOutput["streams"] = [];
-  if (video) streams.push({ index: 0, codec_type: "video", codec_name: video, duration: "7200.5" });
-  if (audio) streams.push({ index: 1, codec_type: "audio", codec_name: audio });
+  if (video)
+    streams.push({
+      index: 0,
+      codec_type: "video",
+      codec_name: video,
+      duration: "7200.5",
+      profile: video === "h264" ? "High" : video === "hevc" ? "Main" : undefined,
+      level: video === "h264" ? 41 : undefined,
+      pix_fmt: "yuv420p",
+      width: 1920,
+      height: 1080
+    });
+  if (audio) streams.push({ index: 1, codec_type: "audio", codec_name: audio, channels: 6 });
   return { streams, format: { format_name: format, filename, duration: "7200.5" }, ...extra };
 }
 
 const MP4 = "mov,mp4,m4a,3gp,3g2,mj2";
 const MKV = "matroska,webm";
+const SAFARI: ClientCaps = { hevc: true, ac3: true, eac3: true };
+const HW_CHROME: ClientCaps = { hevc: true, ac3: false, eac3: false };
 
 describe("probe decision table", () => {
-  const table: Array<[string, FfprobeOutput, "direct" | "remux" | "hls"]> = [
+  const table: Array<[string, FfprobeOutput, "direct" | "hls", ClientCaps?]> = [
     ["mp4 h264/aac", fixture(MP4, "h264", "aac", "https://h/x.mp4"), "direct"],
     ["mp4 h264 no audio", fixture(MP4, "h264", null), "direct"],
     ["mov h264/mp3", fixture(MP4, "h264", "mp3", "https://h/x.mov"), "direct"],
@@ -35,20 +59,27 @@ describe("probe decision table", () => {
     ["webm vp9/opus", fixture(MKV, "vp9", "opus", "https://h/x.webm"), "direct"],
     ["webm vp8/vorbis", fixture(MKV, "vp8", "vorbis", "https://h/x.webm"), "direct"],
     ["mkv vp9/opus (webm codecs)", fixture(MKV, "vp9", "opus", "https://h/x.mkv"), "direct"],
-    ["mkv h264/aac", fixture(MKV, "h264", "aac", "https://h/x.mkv"), "remux"],
-    ["mkv h264/mp3", fixture(MKV, "h264", "mp3", "https://h/x.mkv"), "remux"],
-    ["mkv h264/opus", fixture(MKV, "h264", "opus", "https://h/x.mkv"), "remux"],
-    ["mkv h264/flac", fixture(MKV, "h264", "flac", "https://h/x.mkv"), "remux"],
-    ["mkv h264 no audio", fixture(MKV, "h264", null, "https://h/x.mkv"), "remux"],
-    ["mkv av1/aac", fixture(MKV, "av1", "aac", "https://h/x.mkv"), "remux"],
+    ["mkv vp9/opus on Safari", fixture(MKV, "vp9", "opus", "https://h/x.mkv"), "hls", SAFARI],
+    ["mkv h264/aac", fixture(MKV, "h264", "aac", "https://h/x.mkv"), "hls"],
+    ["mkv h264/mp3", fixture(MKV, "h264", "mp3", "https://h/x.mkv"), "hls"],
+    ["mkv h264 no audio", fixture(MKV, "h264", null, "https://h/x.mkv"), "hls"],
     ["mkv hevc/aac", fixture(MKV, "hevc", "aac", "https://h/x.mkv"), "hls"],
     ["mkv h264/ac3", fixture(MKV, "h264", "ac3", "https://h/x.mkv"), "hls"],
-    ["mkv h264/eac3", fixture(MKV, "h264", "eac3", "https://h/x.mkv"), "hls"],
     ["mkv h264/dts", fixture(MKV, "h264", "dts", "https://h/x.mkv"), "hls"],
     ["mkv h264/truehd", fixture(MKV, "h264", "truehd", "https://h/x.mkv"), "hls"],
-    ["mkv h264/vorbis (not mp4-muxable)", fixture(MKV, "h264", "vorbis", "https://h/x.mkv"), "hls"],
     ["mp4 hevc/aac", fixture(MP4, "hevc", "aac", "https://h/x.mp4"), "hls"],
+    ["mp4 hevc/aac on Safari", fixture(MP4, "hevc", "aac", "https://h/x.mp4"), "direct", SAFARI],
+    [
+      "mp4 hevc/aac on hw Chrome",
+      fixture(MP4, "hevc", "aac", "https://h/x.mp4"),
+      "direct",
+      HW_CHROME
+    ],
     ["mp4 h264/ac3", fixture(MP4, "h264", "ac3", "https://h/x.mp4"), "hls"],
+    ["mp4 h264/ac3 on Safari", fixture(MP4, "h264", "ac3", "https://h/x.mp4"), "direct", SAFARI],
+    ["mp4 h264/eac3", fixture(MP4, "h264", "eac3", "https://h/x.mp4"), "hls"],
+    ["mp4 h264/eac3 on Safari", fixture(MP4, "h264", "eac3", "https://h/x.mp4"), "direct", SAFARI],
+    ["mp4 h264/dts", fixture(MP4, "h264", "dts", "https://h/x.mp4"), "hls", SAFARI],
     ["mpegts h264/aac", fixture("mpegts", "h264", "aac"), "hls"],
     ["avi mpeg4/mp3", fixture("avi", "mpeg4", "mp3"), "hls"],
     ["asf wmv3/wmav2", fixture("asf", "wmv3", "wmav2"), "hls"],
@@ -57,16 +88,105 @@ describe("probe decision table", () => {
     ["audio-only mkv dts", fixture(MKV, null, "dts", "https://h/x.mka"), "hls"]
   ];
 
-  for (const [name, input, expected] of table) {
+  for (const [name, input, expected, caps] of table) {
     it(`${name} → ${expected}`, () => {
-      expect(decideProbe(input).mode).toBe(expected);
+      expect(decideProbe(input, caps ?? NO_CAPS).mode).toBe(expected);
     });
   }
 
+  it("sends a second audio track through the session so it can be switched", () => {
+    const output = fixture(MP4, "h264", "aac", "https://h/x.mp4");
+    output.streams!.push({
+      index: 2,
+      codec_type: "audio",
+      codec_name: "aac",
+      tags: { language: "fre" }
+    });
+    expect(decideProbe(output).mode).toBe("hls");
+    expect(decideProbe(output).audioTracks.map((track) => track.language)).toEqual([null, "fre"]);
+  });
+
+  it("re-encodes 10-bit H.264, which no browser decodes", () => {
+    const output = fixture(MP4, "h264", "aac", "https://h/x.mp4");
+    output.streams![0].profile = "High 10";
+    output.streams![0].pix_fmt = "yuv420p10le";
+    const decision = decideProbe(output);
+    expect(decision.mode).toBe("hls");
+    expect(decision.video?.copyable).toBe(false);
+  });
+
+  it("copies H.264 with an unknown profile and reports the CODECS string", () => {
+    const output = fixture(MKV, "h264", "ac3", "https://h/x.mkv");
+    delete output.streams![0].profile;
+    expect(decideProbe(output).video).toMatchObject({
+      copyable: true,
+      codecsAttribute: "avc1.640029"
+    });
+    expect(h264CodecsAttribute("Main", 40)).toBe("avc1.4d0028");
+    expect(h264CodecsAttribute("Constrained Baseline", 31)).toBe("avc1.42e01f");
+    expect(h264CodecsAttribute("High 4:4:4 Predictive", 31)).toBeNull();
+  });
+
+  it("never copies Dolby Vision profile 5, even on an HEVC-capable browser", () => {
+    const output = fixture(MP4, "hevc", "eac3", "https://h/x.mp4");
+    output.streams![0].side_data_list = [
+      { side_data_type: "DOVI configuration record", dv_profile: 5 }
+    ];
+    expect(decideProbe(output, SAFARI)).toMatchObject({ mode: "hls", video: { copyable: false } });
+    output.streams![0].side_data_list = [
+      { side_data_type: "DOVI configuration record", dv_profile: 8 }
+    ];
+    expect(decideProbe(output, SAFARI)).toMatchObject({
+      mode: "direct",
+      video: { copyable: true }
+    });
+  });
+
+  it("marks HDR video and text subtitle tracks", () => {
+    const output = fixture(MKV, "hevc", "dts", "https://h/x.mkv");
+    output.streams![0].color_transfer = "smpte2084";
+    output.streams!.push(
+      {
+        index: 2,
+        codec_type: "subtitle",
+        codec_name: "subrip",
+        tags: { language: "eng", title: "SDH" }
+      },
+      {
+        index: 3,
+        codec_type: "subtitle",
+        codec_name: "hdmv_pgs_subtitle",
+        tags: { language: "eng" }
+      }
+    );
+    const decision = decideProbe(output);
+    expect(decision.video?.hdr).toBe(true);
+    expect(decision.subtitleTracks).toEqual([
+      {
+        index: 2,
+        codec: "subrip",
+        language: "eng",
+        title: "SDH",
+        isDefault: false,
+        forced: false,
+        text: true
+      },
+      {
+        index: 3,
+        codec: "hdmv_pgs_subtitle",
+        language: "eng",
+        title: null,
+        isDefault: false,
+        forced: false,
+        text: false
+      }
+    ]);
+  });
+
   it("reports container, codecs and duration", () => {
     const decision = decideProbe(fixture(MKV, "h264", "aac", "https://h/x.mkv"));
-    expect(decision).toEqual({
-      mode: "remux",
+    expect(decision).toMatchObject({
+      mode: "hls",
       container: "matroska",
       videoCodec: "h264",
       audioCodec: "aac",
@@ -78,7 +198,7 @@ describe("probe decision table", () => {
     const output: FfprobeOutput = {
       streams: [
         { index: 0, codec_type: "video", codec_name: "mjpeg", disposition: { attached_pic: 1 } },
-        { index: 1, codec_type: "video", codec_name: "h264" },
+        { index: 1, codec_type: "video", codec_name: "h264", profile: "High", level: 40 },
         { index: 2, codec_type: "audio", codec_name: "aac" }
       ],
       format: { format_name: MP4, duration: "10" }
@@ -86,21 +206,22 @@ describe("probe decision table", () => {
     expect(decideProbe(output)).toMatchObject({
       mode: "direct",
       videoCodec: "h264",
-      durationMs: 10000
+      durationMs: 10000,
+      video: { index: 1 }
     });
   });
 
-  it("prefers the default audio track", () => {
+  it("prefers the default audio track for the headline codec", () => {
     const output: FfprobeOutput = {
       streams: [
-        { index: 0, codec_type: "video", codec_name: "h264" },
+        { index: 0, codec_type: "video", codec_name: "h264", profile: "High", level: 40 },
         { index: 1, codec_type: "audio", codec_name: "dts", disposition: { default: 0 } },
         { index: 2, codec_type: "audio", codec_name: "aac", disposition: { default: 1 } }
       ],
       format: { format_name: MKV, filename: "x.mkv" }
     };
     expect(decideProbe(output)).toMatchObject({
-      mode: "remux",
+      mode: "hls",
       audioCodec: "aac",
       durationMs: null
     });
@@ -109,6 +230,11 @@ describe("probe decision table", () => {
   it("falls back to hls for empty or garbage output", () => {
     expect(decideProbe({}).mode).toBe("hls");
     expect(decideProbe({ streams: [], format: {} }).mode).toBe("hls");
+  });
+
+  it("parses the client capability list", () => {
+    expect(parseClientCaps("hevc,eac3")).toEqual({ hevc: true, ac3: false, eac3: true });
+    expect(parseClientCaps(null)).toEqual(NO_CAPS);
   });
 
   it("normalises container names", () => {
@@ -122,16 +248,13 @@ describe("probe decision table", () => {
 });
 
 describe("probe cache and ffmpeg argument helpers", () => {
-  it("keys the cache by url and header set, order-insensitive", () => {
-    expect(probeCacheKey("https://h/x", { A: "1", B: "2" })).toBe(
-      probeCacheKey("https://h/x", { B: "2", A: "1" })
-    );
-    expect(probeCacheKey("https://h/x", { A: "1" })).not.toBe(
-      probeCacheKey("https://h/x", { A: "2" })
-    );
-    expect(probeCacheKey("https://h/x", {})).not.toBe(probeCacheKey("https://h/y", {}));
+  it("keys the cache by url, header set and capabilities, order-insensitive", () => {
+    const a = probeCacheKey("https://h/x", { A: "1", B: "2" });
+    const b = probeCacheKey("https://h/x", { B: "2", A: "1" });
+    expect(a).toBe(b);
+    expect(probeCacheKey("https://h/x", { A: "1" })).not.toBe(a);
+    expect(probeCacheKey("https://h/x", { A: "1", B: "2" }, SAFARI)).not.toBe(a);
   });
-
   it("expires and evicts entries", () => {
     const cache = new ProbeCache({ ttlMs: -1, maxEntries: 1 });
     const decision = decideProbe(fixture(MP4, "h264", "aac"));
@@ -151,34 +274,142 @@ describe("probe cache and ffmpeg argument helpers", () => {
     expect(formatFfmpegHeaders({})).toBe("");
   });
 
-  it("builds remux and hls command lines", () => {
-    const remux = remuxArgs({ url: "https://h/x.mkv", headers: { Referer: "https://a/" } });
-    expect(remux).toContain("-headers");
-    expect(remux[remux.indexOf("-headers") + 1]).toBe("Referer: https://a/\r\n");
-    expect(remux.slice(-2)).toEqual(["mp4", "pipe:1"]);
-    expect(remux).toContain("copy");
-    expect(remux.join(" ")).toContain("frag_keyframe+empty_moov+default_base_moof+faststart");
+  it("plans a session: copied video, AAC renditions per track, text subtitles", () => {
+    const output = fixture(MKV, "h264", "ac3", "https://h/x.mkv");
+    output.streams!.push(
+      { index: 2, codec_type: "audio", codec_name: "aac", channels: 2, tags: { language: "fre" } },
+      { index: 3, codec_type: "subtitle", codec_name: "subrip", tags: { language: "eng" } },
+      { index: 4, codec_type: "subtitle", codec_name: "hdmv_pgs_subtitle" }
+    );
+    const plan = planSession(decideProbe(output), { segmentSeconds: 4 });
+    expect(plan.live).toBe(false);
+    expect(plan.segmentCount).toBe(1801);
+    expect(plan.video).toMatchObject({ index: 0, copy: true, codecs: "avc1.640029" });
+    expect(plan.audio).toEqual([
+      {
+        index: 1,
+        copy: false,
+        name: "Audio 1 · AC3 5.1",
+        language: null,
+        channels: 2,
+        isDefault: false
+      },
+      {
+        index: 2,
+        copy: true,
+        name: "French · AAC 2.0",
+        language: "fre",
+        channels: 2,
+        isDefault: false
+      }
+    ]);
+    expect(plan.subtitles).toEqual([
+      { index: 3, name: "English", language: "eng", isDefault: false, forced: false }
+    ]);
 
-    const copyAudio = hlsArgs({
+    const args = sessionArgs({
+      plan,
       url: "https://h/x.mkv",
-      headers: {},
+      headers: { Referer: "https://a/" },
       dir: "/tmp/s",
-      audioCodec: "aac"
+      startSegment: 30,
+      run: 2
     });
-    expect(copyAudio.join(" ")).toContain("-c:a copy");
-    expect(copyAudio.join(" ")).toContain("-c:v libx264");
-    expect(copyAudio.join(" ")).not.toContain("-headers");
-    const encodeAudio = hlsArgs({
+    const line = args.join(" ");
+    expect(args[args.indexOf("-headers") + 1]).toBe("Referer: https://a/\r\n");
+    expect(line).toContain("-ss 120.000 -copyts -start_at_zero -i https://h/x.mkv");
+    expect(line).toContain("-map 0:0 -map 0:1 -map 0:2 -c:v copy");
+    expect(line).toContain("-c:a:0 aac -ac:a:0 2 -b:a:0 192k -c:a:1 copy");
+    expect(line).toContain("-var_stream_map v:0,agroup:aud a:0,agroup:aud a:1,agroup:aud");
+    expect(line).toContain("-hls_playlist_type vod -start_number 30");
+    expect(line).toContain("-hls_segment_filename /tmp/s/%v_%05d.ts /tmp/s/%v.m3u8");
+    expect(line).toContain("-map 0:3 -c:s webvtt -flush_packets 1 -f webvtt /tmp/s/s0.r2.vtt");
+    expect(line).not.toContain("force_key_frames");
+  });
+
+  it("encodes video it cannot copy, with keyframes on segment boundaries and tone mapping", () => {
+    const output = fixture(MKV, "hevc", "dts", "https://h/x.mkv");
+    output.streams![0].color_transfer = "arib-std-b67";
+    output.streams![0].height = 2160;
+    output.streams![0].width = 3840;
+    const plan = planSession(decideProbe(output), { segmentSeconds: 4 });
+    expect(plan.video?.copy).toBe(false);
+    const line = sessionArgs({
+      plan,
       url: "https://h/x.mkv",
       headers: {},
       dir: "/tmp/s",
-      audioCodec: "dts",
+      startSegment: 0,
+      run: 1,
+      maxHeight: 1080
+    }).join(" ");
+    expect(line).not.toContain("-ss");
+    expect(line).toContain("-c:v libx264");
+    expect(line).toContain("-vf scale=w=-2:h=1080,zscale=t=linear:npl=100");
+    expect(line).toContain("-force_key_frames expr:gte(t,0.000+n_forced*4)");
+    expect(line).toContain("-c:a:0 aac");
+
+    const hw = sessionArgs({
+      plan,
+      url: "https://h/x.mkv",
+      headers: {},
+      dir: "/tmp/s",
+      startSegment: 3,
+      run: 1,
       hwaccel: "videotoolbox"
-    });
-    expect(encodeAudio.join(" ")).toContain("-c:a aac -ac 2 -b:a 192k");
-    expect(encodeAudio.join(" ")).toContain("-c:v h264_videotoolbox");
-    expect(encodeAudio.join(" ")).toContain("-hls_playlist_type event");
-    expect(encodeAudio.at(-1)).toBe("/tmp/s/index.m3u8");
+    }).join(" ");
+    expect(hw).toContain("-c:v h264_videotoolbox");
+    expect(hw).toContain("expr:gte(t,12.000+n_forced*4)");
+  });
+
+  it("uses a sliding live window when the duration is unknown", () => {
+    const output = fixture("mpegts", "h264", "aac");
+    delete output.format!.duration;
+    delete output.streams![0].duration;
+    const plan = planSession(decideProbe(output));
+    expect(plan.live).toBe(true);
+    const line = sessionArgs({
+      plan,
+      url: "http://h/live.ts",
+      headers: {},
+      dir: "/tmp/s",
+      startSegment: 0,
+      run: 1
+    }).join(" ");
+    expect(line).toContain("-hls_list_size 90");
+    expect(line).toContain("delete_segments");
+    expect(line).not.toContain("-hls_playlist_type");
+  });
+
+  it("names audio renditions from title, language, codec and layout", () => {
+    const track = (extra: Partial<FfprobeStream>) =>
+      decideProbe({
+        streams: [
+          { index: 0, codec_type: "video", codec_name: "h264", profile: "High" },
+          { index: 1, codec_type: "audio", ...extra }
+        ],
+        format: { format_name: MKV, filename: "x.mkv" }
+      }).audioTracks[0];
+    expect(
+      audioRenditionName(
+        track({
+          codec_name: "eac3",
+          channels: 6,
+          channel_layout: "5.1(side)",
+          tags: { language: "eng" }
+        }),
+        0
+      )
+    ).toBe("English · EAC3 5.1");
+    expect(
+      audioRenditionName(
+        track({ codec_name: "aac", channels: 2, tags: { title: "Commentary" } }),
+        1
+      )
+    ).toBe("Commentary · AAC 2.0");
+    expect(audioRenditionName(track({ codec_name: "truehd", channels: 8 }), 2)).toBe(
+      "Audio 3 · TrueHD 7.1"
+    );
   });
 
   it("maps hwaccel names and defaults to software", () => {
@@ -188,12 +419,29 @@ describe("probe cache and ffmpeg argument helpers", () => {
     expect(hwAccelArgs("vaapi").pre[0]).toBe("-vaapi_device");
   });
 
-  it("only serves ffmpeg's own output file names", () => {
-    expect(isServableFile("index.m3u8")).toBe(true);
-    expect(isServableFile("seg00001.ts")).toBe(true);
-    expect(isServableFile("../index.m3u8")).toBe(false);
-    expect(isServableFile("..")).toBe(false);
-    expect(isServableFile("seg1.ts/../../x")).toBe(false);
-    expect(isServableFile("other.m3u8")).toBe(false);
+  it("only serves the session's own playlist and segment names", () => {
+    for (const name of [
+      "index.m3u8",
+      "v.m3u8",
+      "a0.m3u8",
+      "s1.m3u8",
+      "0.m3u8",
+      "0_00001.ts",
+      "2_00000.ts",
+      "s0_12.vtt"
+    ]) {
+      expect(isServableFile(name), name).toBe(true);
+    }
+    for (const name of [
+      "../index.m3u8",
+      "..",
+      "0_1.ts/../../x",
+      "other.m3u8",
+      "s0.r1.vtt",
+      "seg00001.ts",
+      "x.ts"
+    ]) {
+      expect(isServableFile(name), name).toBe(false);
+    }
   });
 });

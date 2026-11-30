@@ -1,4 +1,9 @@
-import { fetchRange, requestHeaders, runRangeProbe } from "../../data/repository/rangeProbe.js";
+import {
+  fetchRange,
+  rangeProbeUrl,
+  requestHeaders,
+  runRangeProbe
+} from "../../data/repository/rangeProbe.js";
 
 // Same probe budget as the chapter readers: subtitles must not wait longer than this.
 const PROBE_TIMEOUT_MS = 8000;
@@ -37,7 +42,7 @@ export function parseContentDispositionFilename(value) {
 
 async function readHead(url, headers, probe) {
   try {
-    const response = await fetch(url, {
+    const response = await fetch(rangeProbeUrl(url), {
       method: "HEAD",
       headers: { ...requestHeaders(headers), "Accept-Encoding": "identity" },
       ...(probe?.signal ? { signal: probe.signal } : {}),

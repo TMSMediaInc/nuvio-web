@@ -958,6 +958,7 @@ async function bootstrapAddonRemoteMode() {
   // On the web target this page is served by our own server (the TV version
   // is hosted by nuvio.tv with its strings in place): load the translations.
   if (Platform.isWeb()) {
+    Platform.init();
     await I18n.init();
     resetLocalSyncState();
     await seedWebSession();

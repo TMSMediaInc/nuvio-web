@@ -44,8 +44,11 @@ A Debian 12 (bookworm) unprivileged LXC is enough; a VM works the same way if yo
    `-mp0 /tank/nuvio,mp=/data` and map ownership to the container's uid 1000 (see Proxmox's
    "unprivileged LXC uid mapping" docs) or make the folder world-writable.
 
-5. Optional, Intel/AMD GPU for faster conversions: pass `/dev/dri` into the CT and uncomment the
-   `devices:` block in `docker-compose.yml`, then set `FFMPEG_HWACCEL=vaapi`.
+5. Optional, Intel/AMD GPU for faster conversions and stream relays: pass `/dev/dri` into the CT
+   and uncomment the `devices:` block in `docker-compose.yml`, then set `FFMPEG_HWACCEL=vaapi`.
+   Without it, streams whose video must be re-encoded (HEVC on a browser without hardware
+   decoding, 10-bit, old codecs) use the CPU at ≤1080p (`RELAY_MAX_HEIGHT`). H.264 video is
+   never re-encoded, only its audio.
 
 6. Start the CT and open a console (`pct enter <CTID>`).
 

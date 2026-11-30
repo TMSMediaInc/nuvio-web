@@ -3,6 +3,7 @@ import { focusWithoutScroll } from "../navigation/focusWithoutScroll.js";
 import { WebOSPlayerExtensions } from "../../platform/webos/webosPlayerExtensions.js";
 import { TizenScreenSaver } from "../../platform/tizen/tizenScreenSaver.js";
 import { Platform } from "../../platform/index.js";
+import { holdWebWakeLock } from "../../platform/web/webWakeLock.js";
 import { AmbientModeStore } from "../../data/local/ambientModeStore.js";
 import { ProfileManager } from "../../core/profile/profileManager.js";
 import { Router } from "../navigation/routerState.js";
@@ -310,6 +311,10 @@ export const AmbientMode = {
     this.showing = true;
     if (Platform.isWebOS())
       WebOSPlayerExtensions.startAmbientKeepAwake(() => this.showing && !document.hidden);
+    if (Platform.isWeb()) {
+      this.releaseWebWakeLock?.();
+      this.releaseWebWakeLock = holdWebWakeLock(() => this.showing);
+    }
     // On a Tizen 5 set the slide animations advanced but were only seen on
     // screen while something kept requesting frames, so Ambient Mode does.
     if (Platform.isTizen() && typeof requestAnimationFrame === "function") {
@@ -426,6 +431,10 @@ export const AmbientMode = {
   },
   dismiss() {
     if (Platform.isWebOS()) WebOSPlayerExtensions.stopAmbientKeepAwake();
+    if (this.releaseWebWakeLock) {
+      this.releaseWebWakeLock();
+      this.releaseWebWakeLock = null;
+    }
     if (!this.showing) return;
     this.showing = false;
     this.lastInteraction = now();

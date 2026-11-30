@@ -1,3 +1,4 @@
+import { renderWebOpenLink } from "../../../platform/web/webLinks.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
@@ -286,6 +287,7 @@ export function createSettingsScreenMethods11() {
           <p class="settings-trakt-body-copy">${escapeHtml(t("trakt_awaiting_instruction", {}, "Go to trakt.tv/activate and enter this code:"))}</p>
           <div class="settings-trakt-code">${escapeHtml(userCode || "-")}</div>
           ${qrDataUrl ? `<img class="settings-trakt-qr" src="${escapeHtml(qrDataUrl)}" alt="${escapeHtml(t("cd_trakt_qr", {}, "Trakt QR code"))}" />` : ""}
+          ${renderWebOpenLink(`https://trakt.tv/activate/${encodeURIComponent(userCode || "")}`)}
           <p class="settings-trakt-meta-copy">${renderTraktCountdownText("trakt_code_expires", remainingMs, "Code expires in", "data-trakt-device-countdown")}</p>
         `;
     },

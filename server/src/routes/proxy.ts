@@ -1,10 +1,13 @@
-// GET|HEAD|POST /proxy?url=<absolute http(s) url>
+// GET|HEAD|POST|PUT|PATCH|DELETE /proxy?url=<absolute http(s) url>
 //
-// Same-origin CORS proxy for Stremio add-on, TMDB, subtitle and image
-// requests. The session hook in auth.ts already gates it. Targets go through
-// lib/egress (resolved address checked, connection pinned); only an allow-list
-// of request headers is forwarded (never cookies or authorization), the
-// upstream body is streamed through and cut off at PROXY_MAX_BYTES.
+// Same-origin CORS proxy for Stremio add-on, TMDB, subtitle, image and
+// integration (Trakt, SIMKL, MDBList, Debrid…) requests: TV WebViews are
+// CORS-exempt, a browser is not. The session hook in auth.ts already gates
+// it. Targets go through lib/egress (resolved address checked, connection
+// pinned); only an allow-list of request headers is forwarded (never the
+// session cookie; the API tokens the app itself attaches are passed on, as
+// the TV companion proxies do), the upstream body is streamed through and
+// cut off at PROXY_MAX_BYTES.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { Readable, Transform } from "node:stream";
 import { EgressError, safeFetch } from "../lib/egress.js";
@@ -15,8 +18,19 @@ const FORWARDED_REQUEST_HEADERS = [
   "content-type",
   "range",
   "if-none-match",
-  "if-modified-since"
+  "if-modified-since",
+  // Integration credentials the client attaches itself (never the cookie).
+  "authorization",
+  "apikey",
+  "x-api-key",
+  "trakt-api-key",
+  "trakt-api-version",
+  "simkl-api-key",
+  "x-emby-authorization",
+  "x-emby-token",
+  "x-mediabrowser-token"
 ];
+const BODY_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const FORWARDED_RESPONSE_HEADERS = [
   "content-type",
   "content-length",
@@ -79,7 +93,7 @@ function pickRequestHeaders(request: FastifyRequest): Record<string, string> {
     if (value == null) continue;
     out[name] = Array.isArray(value) ? value.join(", ") : String(value);
   }
-  if (request.method !== "POST") delete out["content-type"];
+  if (!BODY_METHODS.has(request.method)) delete out["content-type"];
   return out;
 }
 
@@ -96,7 +110,7 @@ export async function registerProxy(app: FastifyInstance) {
     });
 
     scope.route({
-      method: ["GET", "HEAD", "POST"],
+      method: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
       url: "/proxy",
       config: { rateLimit: RATE_LIMIT },
       handler: async (request, reply) => {
@@ -119,7 +133,9 @@ export async function registerProxy(app: FastifyInstance) {
         let upstream: Awaited<ReturnType<typeof safeFetch>>;
         try {
           const body =
-            request.method === "POST" && Buffer.isBuffer(request.body) ? request.body : undefined;
+            BODY_METHODS.has(request.method) && Buffer.isBuffer(request.body)
+              ? request.body
+              : undefined;
           upstream = await safeFetch(
             target,
             { method: request.method, headers: pickRequestHeaders(request), body, signal },

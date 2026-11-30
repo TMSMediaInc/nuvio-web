@@ -1,4 +1,12 @@
+import { resolveWebProxyUrl } from "../../platform/web/webProxy.js";
+
 /** HTTP range reads shared by the embedded track and chapter probes. */
+
+// A browser cannot read byte ranges of a third-party stream directly (CORS);
+// the web target goes through its same-origin proxy, which forwards Range.
+export function rangeProbeUrl(url) {
+  return resolveWebProxyUrl(url);
+}
 export function requestHeaders(headers = {}) {
   const result = {};
   Object.entries(headers || {}).forEach(([name, value]) => {
@@ -55,7 +63,7 @@ export async function fetchRange(
   }
   let reader;
   try {
-    const response = await fetch(url, {
+    const response = await fetch(rangeProbeUrl(url), {
       headers: {
         ...requestHeaders(headers),
         Range: `bytes=${start}-${start + length - 1}`,

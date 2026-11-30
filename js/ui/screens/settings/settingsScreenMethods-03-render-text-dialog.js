@@ -1,3 +1,4 @@
+import { renderWebOpenLink } from "../../../platform/web/webLinks.js";
 /* eslint-disable no-unused-vars */
 import * as internals from "./settingsScreenContext.js";
 
@@ -159,6 +160,7 @@ export function createSettingsScreenMethods03() {
               )}"></canvas>
               <div class="settings-debrid-auth-code">${escapeHtml(state.session.userCode)}</div>
               <div class="settings-debrid-auth-url">${escapeHtml(verificationUrl)}</div>
+              ${renderWebOpenLink(state.session.friendlyVerificationUrl || state.session.verificationUrl)}
               <div class="settings-debrid-auth-status">${renderLoadingIndicator({ size: "small" })}<span>${escapeHtml(
                 t("debrid_device_auth_waiting", {}, "Waiting for authorization…")
               )}</span></div>

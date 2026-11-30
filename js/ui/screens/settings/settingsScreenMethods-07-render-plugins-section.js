@@ -3,7 +3,7 @@ import { renderMediaServersSection } from "./settingsMediaServersSection.js";
 import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods07() {
-  const { Router, ExperienceModeStore, PluginManager, SECTION_META, t, arePluginsSupported, escapeHtml } = internals;
+  const { Router, ExperienceModeStore, PluginManager, SECTION_META, t, arePluginsSupported, escapeHtml, Environment } = internals;
 
   return {
     renderPluginsSection(model = {}) {
@@ -29,8 +29,8 @@ export function createSettingsScreenMethods07() {
               <div class="settings-subsection-card">
                 <div class="settings-group-heading">
                   <div>
-                    <div class="settings-group-title">${escapeHtml(t("plugin_runtime_heading", {}, "TV plugin runtime"))}</div>
-                    <div class="settings-group-subtitle">${escapeHtml(runtime.executable ? t("plugin_runtime_ready", {}, "Runtime ready") : runtime.reason || t("plugin_runtime_unsupported", {}, "Execution unavailable on this TV runtime"))}</div>
+                    <div class="settings-group-title">${escapeHtml(Environment.isWeb() ? t("plugin_runtime_heading_web", {}, "Browser plugin runtime") : t("plugin_runtime_heading", {}, "TV plugin runtime"))}</div>
+                    <div class="settings-group-subtitle">${escapeHtml(runtime.executable ? (Environment.isWeb() ? t("plugin_runtime_ready_web", {}, "Plugins run in a sandbox in this browser; their requests go through the Nuvio Web server") : t("plugin_runtime_ready", {}, "Runtime ready")) : runtime.reason || (Environment.isWeb() ? t("plugin_runtime_unsupported_web", {}, "Plugin execution is unavailable in this browser") : t("plugin_runtime_unsupported", {}, "Execution unavailable on this TV runtime")))}</div>
                   </div>
                   <span class="settings-row-value">${escapeHtml(t("plugin_providers_count", { count: Number(summary.scrapers?.length || 0) }, `${Number(summary.scrapers?.length || 0)} providers`))}</span>
                 </div>

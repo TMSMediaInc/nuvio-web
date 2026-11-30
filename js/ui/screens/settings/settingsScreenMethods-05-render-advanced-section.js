@@ -3,6 +3,7 @@ import * as internals from "./settingsScreenContext.js";
 
 export function createSettingsScreenMethods05() {
   const {
+    Environment,
     LocalStore,
     ThemeStore,
     ThemeManager,
@@ -202,6 +203,11 @@ export function createSettingsScreenMethods05() {
                 "Connection failed. The last played stream link may have expired or is unreachable. Please play the video again and retry."
               )
           : "";
+      if (Environment.isWeb()) {
+        // fast.com's token page has no CORS headers and the plugin bridge
+        // would measure the server, not this browser: no speed tests here.
+        return "";
+      }
       return `
           <div class="settings-group-heading">
             <div class="settings-group-title">${escapeHtml(t("advanced_section_network_tests", {}, "Network tests"))}</div>
