@@ -114,29 +114,36 @@ export function segmentCount(durationMs: number, segmentSeconds: number): number
 
 export interface MediaPlaylistInput {
   durationMs: number;
-  segmentSeconds: number;
+  /** Segment start times in seconds, ascending, boundaries[0] === 0. */
+  boundaries: number[];
+  /** Every segment starts on a keyframe. */
+  independent?: boolean;
   /** File name for segment k (relative to the playlist). */
   uri: (k: number) => string;
 }
 
-/** A complete VOD playlist with uniform segments; the last one is shorter. */
+/** Segment k's length in seconds. */
+export function segmentLength(boundaries: number[], durationMs: number, k: number): number {
+  const start = boundaries[k] ?? 0;
+  const end = k + 1 < boundaries.length ? boundaries[k + 1] : durationMs / 1000;
+  return Math.max(0.001, end - start);
+}
+
+/** A complete VOD playlist whose segments follow the planned boundaries. */
 export function buildMediaPlaylist(input: MediaPlaylistInput): string {
-  const { durationMs, segmentSeconds } = input;
-  const count = segmentCount(durationMs, segmentSeconds);
-  const total = durationMs / 1000;
+  const { durationMs, boundaries, independent = true } = input;
+  const lengths = boundaries.map((_, k) => segmentLength(boundaries, durationMs, k));
   const lines = [
     "#EXTM3U",
     "#EXT-X-VERSION:6",
-    `#EXT-X-TARGETDURATION:${Math.ceil(segmentSeconds)}`,
+    `#EXT-X-TARGETDURATION:${Math.ceil(Math.max(1, ...lengths))}`,
     "#EXT-X-MEDIA-SEQUENCE:0",
     "#EXT-X-PLAYLIST-TYPE:VOD",
-    "#EXT-X-INDEPENDENT-SEGMENTS"
+    ...(independent ? ["#EXT-X-INDEPENDENT-SEGMENTS"] : [])
   ];
-  for (let k = 0; k < count; k += 1) {
-    const start = k * segmentSeconds;
-    const length = Math.min(segmentSeconds, total - start);
-    lines.push(`#EXTINF:${Math.max(0.001, length).toFixed(3)},`, input.uri(k));
-  }
+  lengths.forEach((length, k) => {
+    lines.push(`#EXTINF:${length.toFixed(3)},`, input.uri(k));
+  });
   lines.push("#EXT-X-ENDLIST");
   return `${lines.join("\n")}\n`;
 }

@@ -39,6 +39,7 @@ import {
   isServableFile,
   isSessionId
 } from "../lib/relaySessions.js";
+import { readKeyframes, type KeyframeIndex } from "../lib/relayKeyframes.js";
 
 const PLAYLIST_MAX_BYTES = 8 * 1024 * 1024;
 const PASSTHROUGH_RESPONSE_HEADERS = [
@@ -160,6 +161,7 @@ export async function registerRelay(app: FastifyInstance) {
   const egress = { allowPrivate: config.ALLOW_PRIVATE_TARGETS, timeoutMs: config.PROXY_TIMEOUT_MS };
   const slots = new ProcessSlots(config.RELAY_MAX_CONCURRENT);
   const probeCache = new ProbeCache();
+  const keyframeCache = new Map<string, Promise<KeyframeIndex | null>>();
   const traces = new TraceReports();
   const hls = new HlsSessionManager({
     ffmpegPath: config.FFMPEG_PATH,
@@ -234,7 +236,27 @@ export async function registerRelay(app: FastifyInstance) {
     };
     if (decision.probeFailed) body.probeFailed = true;
     if (decision.mode === "hls") {
-      const session = hls.create(sourceUrl, opts.headers, decision);
+      let keyframes: KeyframeIndex | null = null;
+      if (decision.video?.copyable && decision.durationMs) {
+        // Copied video is cut on its own keyframes: read the container index
+        // once per URL (a few range requests) so the playlist matches the cuts.
+        const cacheKey = `${sourceUrl}\n${JSON.stringify(opts.headers)}`;
+        let pending = keyframeCache.get(cacheKey);
+        if (!pending) {
+          pending = readKeyframes(
+            { url: sourceUrl, container: decision.container },
+            { headers: opts.headers, allowPrivate: egress.allowPrivate, timeoutMs: 20_000 }
+          ).catch(() => null);
+          keyframeCache.set(cacheKey, pending);
+          if (keyframeCache.size > 200)
+            keyframeCache.delete(keyframeCache.keys().next().value as string);
+        }
+        keyframes = await pending;
+        if (!keyframes) {
+          request.log.warn({ source: sourceUrl }, "relay: no keyframe index; cutting by time");
+        }
+      }
+      const session = hls.create(sourceUrl, opts.headers, decision, keyframes);
       body.url = `/relay/hls/${session.id}/index.m3u8`;
       body.sessionId = session.id;
       body.videoMode = session.plan.video ? (session.plan.video.copy ? "copy" : "encode") : null;

@@ -29,12 +29,12 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { formatFfmpegHeaders, type ProbeDecision } from "./relayProbe.js";
+import { planBoundaries, type KeyframeIndex } from "./relayKeyframes.js";
 import {
   buildMasterPlaylist,
   buildMediaPlaylist,
   mergeCues,
   parseVtt,
-  segmentCount,
   sliceVtt,
   type VttCue
 } from "./relayPlaylist.js";
@@ -99,9 +99,21 @@ function inputArgs(url: string, headers: Record<string, string>, seekSeconds = 0
   if (block) args.push("-headers", block);
   if (seekSeconds > 0) args.push("-ss", seekSeconds.toFixed(3));
   // Keep the source timestamps: every segment carries the time it really
-  // covers, whichever run produced it.
-  args.push("-copyts", "-start_at_zero", "-i", url);
+  // covers, whichever run produced it. (-start_at_zero would rebase them to
+  // the seek point.)
+  args.push("-copyts", "-i", url);
   return args;
+}
+
+// ffmpeg seeks a little early on containers it seeks by DTS (Matroska with
+// B-frames): asking for the keyframe time itself lands on the previous one.
+// Aim this far past the boundary, but never past the next keyframe.
+const SEEK_LEAD_SECONDS = 0.5;
+
+export function seekTarget(boundary: number, nextKeyframe: number | null): number {
+  if (boundary <= 0) return 0;
+  const gap = nextKeyframe !== null && nextKeyframe > boundary ? nextKeyframe - boundary : Infinity;
+  return boundary + Math.min(SEEK_LEAD_SECONDS, gap / 2);
 }
 
 export interface HwAccel {
@@ -249,6 +261,12 @@ export interface SessionPlan {
   durationMs: number;
   segmentSeconds: number;
   segmentCount: number;
+  /** Segment start times (seconds); `boundaries[0] === 0`. Empty when live. */
+  boundaries: number[];
+  /** Source keyframe times when the container index was readable. */
+  keyframes: number[] | null;
+  /** Every segment starts on a keyframe (copied video with a known index, or encoded). */
+  independent: boolean;
   video: PlanVideo | null;
   audio: PlanAudio[];
   subtitles: PlanSubtitle[];
@@ -256,6 +274,7 @@ export interface SessionPlan {
 
 export interface PlanOptions {
   segmentSeconds?: number;
+  keyframes?: KeyframeIndex | null;
   /** Encoded video is scaled down to this height (copied video is untouched). */
   maxHeight?: number;
 }
@@ -423,11 +442,21 @@ export function planSession(decision: ProbeDecision, options: PlanOptions = {}):
           isDefault: track.isDefault,
           forced: track.forced
         }));
+  const index = options.keyframes ?? null;
+  const copying = Boolean(video?.copy);
+  // Copied video can only be cut on its own keyframes; encoded video gets
+  // keyframes forced on the uniform grid.
+  const keyframes = copying && index && !index.allKeyframes ? index.times : null;
+  const boundaries = live ? [] : planBoundaries(durationMs / 1000, segmentSeconds, keyframes);
+  const independent = !copying || Boolean(index);
   return {
     live,
     durationMs,
     segmentSeconds,
-    segmentCount: live ? 0 : segmentCount(durationMs, segmentSeconds),
+    segmentCount: boundaries.length,
+    boundaries,
+    keyframes,
+    independent,
     video,
     audio,
     subtitles
@@ -458,18 +487,23 @@ export function sessionArgs({
   maxHeight = 1080
 }: SessionArgsOptions): string[] {
   const hw = hwAccelArgs(hwaccel);
-  const seekSeconds = plan.live ? 0 : startSegment * plan.segmentSeconds;
+  const boundary = plan.live ? 0 : (plan.boundaries[startSegment] ?? 0);
+  const nextKeyframe = plan.keyframes?.find((time) => time > boundary + 0.001) ?? null;
+  // Copied video: land on the boundary keyframe (see seekTarget). Encoded
+  // video decodes from the previous keyframe and starts exactly at -ss.
+  const seekSeconds = plan.live
+    ? 0
+    : plan.video?.copy
+      ? seekTarget(boundary, nextKeyframe)
+      : boundary;
   const args: string[] = [];
   if (plan.video && !plan.video.copy) args.push(...hw.pre);
   args.push(...inputArgs(url, headers, seekSeconds));
 
-  // Stream mapping: video first (variant 0), then every audio track.
-  if (plan.video) args.push("-map", `0:${plan.video.index}`);
-  plan.audio.forEach((track) => args.push("-map", `0:${track.index}`));
-
+  const videoArgs: string[] = [];
   if (plan.video) {
     if (plan.video.copy) {
-      args.push("-c:v", "copy");
+      videoArgs.push("-c:v", "copy");
     } else {
       const filters = [`scale=w=min(iw\\,${Math.round((maxHeight * 16) / 9)}):h=-2`];
       if (plan.video.height && plan.video.height > maxHeight) {
@@ -477,58 +511,94 @@ export function sessionArgs({
       }
       if (plan.video.hdr) filters.push(...TONEMAP_FILTERS);
       filters.push(...hw.filters);
-      args.push("-vf", filters.join(","), ...hw.video);
-      // Exact keyframes on segment boundaries (absolute time, see -copyts).
-      args.push(
-        "-force_key_frames",
-        `expr:gte(t,${seekSeconds.toFixed(3)}+n_forced*${plan.segmentSeconds})`
-      );
+      videoArgs.push("-vf", filters.join(","), ...hw.video);
+      // Exact keyframes on the segment boundaries (absolute times, see -copyts).
+      const cuts = plan.live
+        ? `expr:gte(t,n_forced*${plan.segmentSeconds})`
+        : plan.boundaries
+            .slice(startSegment + 1)
+            .map((time) => time.toFixed(3))
+            .join(",");
+      if (cuts) videoArgs.push("-force_key_frames", cuts);
     }
+  }
+  const audioArgs = (position: number): string[] =>
+    plan.audio[position].copy ? ["-c:a", "copy"] : ["-c:a", "aac", "-ac", "2", "-b:a", "192k"];
+
+  if (plan.live) {
+    // Live: ffmpeg's own sliding playlists, one variant per stream so hls.js
+    // can switch audio without reloading video.
+    if (plan.video) args.push("-map", `0:${plan.video.index}`);
+    plan.audio.forEach((track) => args.push("-map", `0:${track.index}`));
+    args.push(...videoArgs);
+    plan.audio.forEach((track, position) => {
+      const [codecFlag, ...rest] = audioArgs(position);
+      args.push(`${codecFlag}:${position}`, rest[0]);
+      if (!track.copy) args.push(`-ac:a:${position}`, "2", `-b:a:${position}`, "192k");
+    });
+    const map: string[] = [];
+    if (plan.video) map.push(plan.audio.length ? "v:0,agroup:aud" : "v:0");
+    plan.audio.forEach((_, position) => {
+      map.push(plan.video ? `a:${position},agroup:aud` : `a:${position}`);
+    });
+    args.push("-sn", "-dn", "-muxdelay", "0", "-muxpreload", "0", "-f", "hls");
+    args.push("-hls_time", String(plan.segmentSeconds), "-hls_list_size", "90");
+    args.push("-hls_flags", "independent_segments+temp_file+delete_segments");
+    args.push("-hls_ts_options", "mpegts_copyts=1");
+    args.push(
+      "-hls_segment_type",
+      "mpegts",
+      "-var_stream_map",
+      map.join(" "),
+      "-hls_segment_filename",
+      path.join(dir, "%v_%05d.ts"),
+      path.join(dir, "%v.m3u8")
+    );
+    return args;
+  }
+
+  // VOD: one segment muxer per variant, all cutting at the planned boundary
+  // times, so the playlists written up front describe exactly these files.
+  const cutTimes = plan.boundaries
+    .slice(startSegment + 1)
+    .map((time) => time.toFixed(3))
+    .join(",");
+  const segmenter = (pattern: string): string[] => [
+    "-f",
+    "segment",
+    "-segment_format",
+    "mpegts",
+    "-segment_format_options",
+    "mpegts_copyts=1",
+    ...(cutTimes ? ["-segment_times", cutTimes] : []),
+    "-segment_time_delta",
+    "0.1",
+    ...(plan.independent ? [] : ["-break_non_keyframes", "1"]),
+    "-reset_timestamps",
+    "0",
+    "-segment_start_number",
+    String(startSegment),
+    "-muxdelay",
+    "0",
+    "-muxpreload",
+    "0",
+    path.join(dir, pattern)
+  ];
+  if (plan.video) {
+    args.push(
+      "-map",
+      `0:${plan.video.index}`,
+      ...videoArgs,
+      "-sn",
+      "-dn",
+      ...segmenter("0_%05d.ts")
+    );
   }
   plan.audio.forEach((track, position) => {
-    if (track.copy) {
-      args.push(`-c:a:${position}`, "copy");
-    } else {
-      args.push(`-c:a:${position}`, "aac", `-ac:a:${position}`, "2", `-b:a:${position}`, "192k");
-    }
+    const variant = position + (plan.video ? 1 : 0);
+    args.push("-map", `0:${track.index}`, ...audioArgs(position), "-sn", "-dn");
+    args.push(...segmenter(`${variant}_%05d.ts`));
   });
-  args.push("-sn", "-dn");
-
-  // One variant per stream so hls.js can switch audio without reloading video.
-  const map: string[] = [];
-  if (plan.video) map.push(plan.audio.length ? "v:0,agroup:aud" : "v:0");
-  plan.audio.forEach((_, position) => {
-    map.push(plan.video ? `a:${position},agroup:aud` : `a:${position}`);
-  });
-
-  args.push("-muxdelay", "0", "-muxpreload", "0", "-f", "hls");
-  args.push("-hls_time", String(plan.segmentSeconds));
-  if (plan.live) {
-    // Sliding window: ffmpeg drops segments the player has moved past.
-    args.push(
-      "-hls_list_size",
-      "90",
-      "-hls_flags",
-      "independent_segments+temp_file+delete_segments"
-    );
-  } else {
-    args.push("-hls_list_size", "0", "-hls_playlist_type", "vod");
-    args.push(
-      "-start_number",
-      String(startSegment),
-      "-hls_flags",
-      "independent_segments+temp_file"
-    );
-  }
-  args.push(
-    "-hls_segment_type",
-    "mpegts",
-    "-var_stream_map",
-    map.join(" "),
-    "-hls_segment_filename",
-    path.join(dir, "%v_%05d.ts"),
-    path.join(dir, "%v.m3u8")
-  );
 
   // Text subtitles: one WebVTT output per track, flushed per cue so a
   // segment can be sliced as soon as the video reached it.
@@ -701,12 +771,18 @@ export class HlsSessionManager {
     return this.sessions.size;
   }
 
-  create(sourceUrl: string, headers: Record<string, string>, decision: ProbeDecision): HlsSession {
+  create(
+    sourceUrl: string,
+    headers: Record<string, string>,
+    decision: ProbeDecision,
+    keyframes: KeyframeIndex | null = null
+  ): HlsSession {
     const id = crypto.randomBytes(16).toString("hex");
     const now = Date.now();
     const plan = planSession(decision, {
       segmentSeconds: this.options.segmentSeconds,
-      maxHeight: this.options.maxHeight
+      maxHeight: this.options.maxHeight,
+      keyframes
     });
     const session: HlsSession = {
       id,
@@ -813,7 +889,8 @@ export class HlsSessionManager {
       status: "body",
       body: buildMediaPlaylist({
         durationMs: plan.durationMs,
-        segmentSeconds: plan.segmentSeconds,
+        boundaries: plan.boundaries,
+        independent: plan.independent,
         uri
       }),
       contentType
@@ -848,10 +925,12 @@ export class HlsSessionManager {
       const outcome = await this.ensureSegment(session, index, videoFile);
       if (outcome !== "ok") return { status: outcome };
       const cues = await this.subtitleCues(session, position);
-      const from = index * plan.segmentSeconds;
+      const from = plan.boundaries[index] ?? 0;
+      const to =
+        index + 1 < plan.boundaries.length ? plan.boundaries[index + 1] : plan.durationMs / 1000;
       return {
         status: "body",
-        body: sliceVtt(cues, from, from + plan.segmentSeconds),
+        body: sliceVtt(cues, from, to),
         contentType: "text/vtt; charset=utf-8"
       };
     }
@@ -885,7 +964,7 @@ export class HlsSessionManager {
     const deadline = Date.now() + this.segmentWaitMs;
     let restarted = false;
     while (Date.now() < deadline) {
-      if (fs.existsSync(file)) return "ok";
+      if (this.isSegmentComplete(session, file, index)) return "ok";
       if (session.ended) return "not_found";
       if (session.restarting) {
         await session.restarting.catch(() => null);
@@ -930,7 +1009,24 @@ export class HlsSessionManager {
         throw error;
       }
     }
-    return fs.existsSync(file) ? "ok" : "not_ready";
+    return this.isSegmentComplete(session, file, index) ? "ok" : "not_ready";
+  }
+
+  /**
+   * The segment muxer writes a file until it opens the next one, so a
+   * segment is complete when its successor exists or ffmpeg has stopped.
+   */
+  private isSegmentComplete(session: HlsSession, file: string, index: number): boolean {
+    if (!fs.existsSync(file)) return false;
+    const run = session.run;
+    if (!run || run.state !== "running") return true;
+    if (session.plan.live) return true;
+    const next = file.replace(
+      /_(\d{5})\.ts$/,
+      (_, digits: string) => `_${String(Number(digits) + 1).padStart(digits.length, "0")}.ts`
+    );
+    if (index + 1 >= session.plan.segmentCount) return false;
+    return fs.existsSync(next);
   }
 
   /** Highest video-variant segment index this run has written so far. */

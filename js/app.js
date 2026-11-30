@@ -30,6 +30,12 @@ import { runAfterFirstHomePaint } from "./runtime/startupScheduler.js";
 import { Platform } from "./platform/index.js";
 import { getWebConfig } from "./platform/web/webConfig.js";
 import { isCloudSyncMode, resetLocalSyncState, seedWebSession } from "./platform/web/webSession.js";
+import { installWebChrome } from "./platform/web/webChrome.js";
+import {
+  ROOT_SIDEBAR_ITEMS,
+  iconMarkup,
+  itemLabel
+} from "./ui/components/sidebarNavigationHelpers-01-root-sidebar-items.js";
 import { TizenCapabilities } from "./platform/tizen/tizenCapabilities.js";
 import { PluginServiceClient } from "./platform/pluginServiceClient.js";
 import {
@@ -812,6 +818,9 @@ async function bootstrapApp() {
   appShellRendered = true;
   markBootStage("Initializing TV platform");
   Platform.init();
+  if (Platform.isWeb()) {
+    installWebChrome({ Router, items: ROOT_SIDEBAR_ITEMS, iconMarkup, itemLabel });
+  }
   setupPluginServiceLifecycle();
   if (shouldDisableTizenPluginSupport()) {
     markBootStage("PluginService disabled on Tizen below 6.0");

@@ -17,6 +17,7 @@ import {
   hwAccelArgs,
   isServableFile,
   planSession,
+  seekTarget,
   sessionArgs
 } from "../src/lib/relaySessions.js";
 
@@ -281,9 +282,16 @@ describe("probe cache and ffmpeg argument helpers", () => {
       { index: 3, codec_type: "subtitle", codec_name: "subrip", tags: { language: "eng" } },
       { index: 4, codec_type: "subtitle", codec_name: "hdmv_pgs_subtitle" }
     );
-    const plan = planSession(decideProbe(output), { segmentSeconds: 4 });
+    // Keyframes every 5 s: segments are 5 s and sit on them.
+    const keyframeTimes = Array.from({ length: 1441 }, (_, i) => i * 5);
+    const plan = planSession(decideProbe(output), {
+      segmentSeconds: 4,
+      keyframes: { times: keyframeTimes, allKeyframes: false, source: "matroska-cues" }
+    });
     expect(plan.live).toBe(false);
-    expect(plan.segmentCount).toBe(1801);
+    expect(plan.segmentCount).toBe(1441);
+    expect(plan.boundaries.slice(0, 3)).toEqual([0, 5, 10]);
+    expect(plan.independent).toBe(true);
     expect(plan.video).toMatchObject({ index: 0, copy: true, codecs: "avc1.640029" });
     expect(plan.audio).toEqual([
       {
@@ -317,14 +325,44 @@ describe("probe cache and ffmpeg argument helpers", () => {
     });
     const line = args.join(" ");
     expect(args[args.indexOf("-headers") + 1]).toBe("Referer: https://a/\r\n");
-    expect(line).toContain("-ss 120.000 -copyts -start_at_zero -i https://h/x.mkv");
-    expect(line).toContain("-map 0:0 -map 0:1 -map 0:2 -c:v copy");
-    expect(line).toContain("-c:a:0 aac -ac:a:0 2 -b:a:0 192k -c:a:1 copy");
-    expect(line).toContain("-var_stream_map v:0,agroup:aud a:0,agroup:aud a:1,agroup:aud");
-    expect(line).toContain("-hls_playlist_type vod -start_number 30");
-    expect(line).toContain("-hls_segment_filename /tmp/s/%v_%05d.ts /tmp/s/%v.m3u8");
+    // Segment 30 starts at 150 s; ffmpeg is asked for 150.5 so its early-seek
+    // heuristic still lands on that keyframe. Timestamps stay absolute.
+    expect(line).toContain("-ss 150.500 -copyts -i https://h/x.mkv");
+    expect(line).not.toContain("start_at_zero");
+    expect(line).toContain("-map 0:0 -c:v copy -sn -dn -f segment -segment_format mpegts");
+    expect(line).toContain("-segment_format_options mpegts_copyts=1");
+    expect(line).toContain("-segment_times 155.000,160.000,165.000");
+    expect(line).toContain("-segment_start_number 30");
+    expect(line).toContain("/tmp/s/0_%05d.ts -map 0:1 -c:a aac -ac 2 -b:a 192k -sn -dn -f segment");
+    expect(line).toContain("/tmp/s/1_%05d.ts -map 0:2 -c:a copy -sn -dn -f segment");
+    expect(line).toContain("/tmp/s/2_%05d.ts");
     expect(line).toContain("-map 0:3 -c:s webvtt -flush_packets 1 -f webvtt /tmp/s/s0.r2.vtt");
     expect(line).not.toContain("force_key_frames");
+    expect(line).not.toContain("break_non_keyframes");
+    expect(line).not.toContain("var_stream_map");
+  });
+
+  it("cuts by time without an index and seeks half a keyframe gap at most", () => {
+    const plan = planSession(decideProbe(fixture(MKV, "h264", "ac3", "https://h/x.mkv")), {
+      segmentSeconds: 4
+    });
+    expect(plan.keyframes).toBeNull();
+    expect(plan.independent).toBe(false);
+    expect(plan.boundaries.slice(0, 3)).toEqual([0, 4, 8]);
+    const line = sessionArgs({
+      plan,
+      url: "https://h/x.mkv",
+      headers: {},
+      dir: "/tmp/s",
+      startSegment: 2,
+      run: 1
+    }).join(" ");
+    expect(line).toContain("-ss 8.500 -copyts");
+    expect(line).toContain("-break_non_keyframes 1");
+    expect(seekTarget(0, 2)).toBe(0);
+    expect(seekTarget(12, 14)).toBe(12.5);
+    expect(seekTarget(12, 12.4)).toBeCloseTo(12.2);
+    expect(seekTarget(12, null)).toBe(12.5);
   });
 
   it("encodes video it cannot copy, with keyframes on segment boundaries and tone mapping", () => {
@@ -346,8 +384,10 @@ describe("probe cache and ffmpeg argument helpers", () => {
     expect(line).not.toContain("-ss");
     expect(line).toContain("-c:v libx264");
     expect(line).toContain("-vf scale=w=-2:h=1080,zscale=t=linear:npl=100");
-    expect(line).toContain("-force_key_frames expr:gte(t,0.000+n_forced*4)");
-    expect(line).toContain("-c:a:0 aac");
+    expect(line).toContain("-force_key_frames 4.000,8.000,12.000");
+    expect(line).toContain("-segment_times 4.000,8.000,12.000");
+    expect(plan.independent).toBe(true);
+    expect(line).toContain("-map 0:1 -c:a aac");
 
     const hw = sessionArgs({
       plan,
@@ -359,7 +399,9 @@ describe("probe cache and ffmpeg argument helpers", () => {
       hwaccel: "videotoolbox"
     }).join(" ");
     expect(hw).toContain("-c:v h264_videotoolbox");
-    expect(hw).toContain("expr:gte(t,12.000+n_forced*4)");
+    // Encoded video starts exactly at the boundary (accurate seek).
+    expect(hw).toContain("-ss 12.000 -copyts");
+    expect(hw).toContain("-force_key_frames 16.000,20.000");
   });
 
   it("uses a sliding live window when the duration is unknown", () => {
@@ -378,7 +420,10 @@ describe("probe cache and ffmpeg argument helpers", () => {
     }).join(" ");
     expect(line).toContain("-hls_list_size 90");
     expect(line).toContain("delete_segments");
+    expect(line).toContain("-var_stream_map v:0,agroup:aud a:0,agroup:aud");
+    expect(line).toContain("-hls_ts_options mpegts_copyts=1");
     expect(line).not.toContain("-hls_playlist_type");
+    expect(line).not.toContain("-f segment");
   });
 
   it("names audio renditions from title, language, codec and layout", () => {

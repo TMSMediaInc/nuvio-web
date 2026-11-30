@@ -3175,6 +3175,8 @@
     <string name="auth_qr_manual_instruction">Or go to %1$s and enter</string>
     <string name="auth_qr_open_link_web">Open the sign-in page</string>
     <string name="plugin_runtime_heading_web">Browser plugin runtime</string>
+    <string name="player_web_fullscreen">Full screen</string>
+    <string name="player_web_exit_fullscreen">Exit full screen</string>
     <string name="plugin_runtime_ready_web">Plugins run in a sandbox in this browser; their requests go through the Nuvio Web server</string>
     <string name="plugin_runtime_unsupported_web">Plugin execution is unavailable in this browser</string>
     <string name="unsupported_device_warning">You can try to start Nuvio TV anyway, but the app may not work correctly on this TV. This configuration is not officially supported.</string>

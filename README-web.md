@@ -21,6 +21,12 @@ Two doors, like a TV in a locked house:
 Each family member can use their own Nuvio account on their own device; the family password is
 only the lock on the door.
 
+On a phone the TV sidebar becomes a bottom tab bar (Home, Search, Library, Home Videos,
+Settings), like the Nuvio mobile app; pushed screens such as a title or its sources get a round
+**Back** button in the top-left corner, and the player has its own Back button top-left and a
+**Full screen** button next to the time. Double-clicking the video or pressing F also toggles full
+screen on a computer.
+
 Install it as an app for a full-screen, dock/home-screen experience:
 
 - Chrome / Edge (desktop and Android): the install icon in the address bar, or menu → Install.
@@ -104,18 +110,20 @@ the server, so a phone and a laptop see the same state.
 
 Everything the TV remote does works with the arrow keys, Enter and Escape. On top of that:
 
-| Key / gesture            | Action                                 |
-| ------------------------ | -------------------------------------- |
-| Mouse move in the player | Show controls; they hide again on idle |
-| Double-click the video   | Toggle full screen                     |
-| Space                    | Play / pause                           |
-| ← / →                    | Seek                                   |
-| F                        | Full screen                            |
-| M                        | Mute                                   |
-| I                        | Stream info overlay                    |
-| PageUp / PageDown        | Previous / next chapter                |
-| Escape / Backspace       | Back (on Home: opens the sidebar)      |
-| Tap / swipe on phones    | Select / scroll rows                   |
+| Key / gesture             | Action                                 |
+| ------------------------- | -------------------------------------- |
+| Mouse move in the player  | Show controls; they hide again on idle |
+| Back button (top-left)    | Leave the screen, as the TV Back key   |
+| ⛶ button next to the time | Full screen on / off                   |
+| Double-click the video    | Toggle full screen                     |
+| Space                     | Play / pause                           |
+| ← / →                     | Seek                                   |
+| F                         | Full screen                            |
+| M                         | Mute                                   |
+| I                         | Stream info overlay                    |
+| PageUp / PageDown         | Previous / next chapter                |
+| Escape / Backspace        | Back (on Home: opens the sidebar)      |
+| Tap / swipe on phones     | Select / scroll rows                   |
 
 Phones and tablets get a compact layout (smaller cards, stacked panels); the TV layout stays on
 wide screens. The browser's own back button follows Nuvio's navigation.

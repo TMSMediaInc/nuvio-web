@@ -793,3 +793,744 @@ html.web-platform .settings-web-open-link.focused,
 html.web-platform .settings-web-open-link:hover {
   background: rgba(255, 255, 255, 0.28);
 }
+
+/* ---------------------------------------------------------------------------
+   Browser chrome: back button on pushed screens, phone tab bar, player buttons
+   (layout borrowed from NuvioMobile: floating pill tab bar, 40 px circular
+   back button, player close top-left / fullscreen next to the time).
+   ------------------------------------------------------------------------- */
+
+.web-chrome {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+}
+.web-back-button {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  left: calc(env(safe-area-inset-left, 0px) + 12px);
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    background 160ms ease,
+    opacity 160ms ease;
+}
+.web-back-button[hidden] {
+  display: none;
+}
+.web-back-button:hover,
+.web-back-button:focus-visible {
+  background: rgba(255, 255, 255, 0.22);
+  outline: none;
+}
+/* Desktop: the TV layout starts at the top-left too; nudge the button clear of it. */
+@media (min-width: 701px) {
+  .web-back-button {
+    top: 16px;
+    left: 16px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.web-tab-bar {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  height: 62px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, 0.86);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: stretch;
+  justify-content: space-evenly;
+  pointer-events: auto;
+}
+.web-tab-bar[hidden] {
+  display: none;
+}
+.web-tab-bar-item {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.web-tab-bar-item.selected {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+.web-tab-bar-icon {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.web-tab-bar-icon svg,
+.web-tab-bar-icon .web-tab-bar-svg {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+}
+.web-tab-bar-icon .material-icons,
+.web-tab-bar-icon .material-symbols-rounded,
+.web-tab-bar-icon .material-symbols-outlined {
+  font-size: 26px;
+}
+.web-tab-bar-label {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Player: Back top-left, Fullscreen next to the time label. */
+html.web-platform .player-web-back {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  left: calc(env(safe-area-inset-left, 0px) + 14px);
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity 160ms ease;
+}
+html.web-platform .player-controls-overlay.hidden .player-web-back {
+  opacity: 0;
+  pointer-events: none;
+}
+html.web-platform .player-web-fullscreen {
+  width: 40px;
+  height: 40px;
+  margin-left: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #f4f8fd;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: pointer;
+}
+html.web-platform .player-web-fullscreen:hover,
+html.web-platform .player-web-back:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+html.web-platform .player-controls-row {
+  align-items: center;
+}
+html.web-platform .player-time-label {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ---------------------------------------------------------------------------
+   Phone layout (≤ 700 px): no TV sidebar, full-width content, room for the
+   tab bar, mobile-sized hero/detail/player.
+   ------------------------------------------------------------------------- */
+
+html.web-phone .home-sidebar,
+html.web-phone .modern-sidebar-shell,
+html.web-phone .modern-sidebar-panel,
+html.web-phone .modern-sidebar-pill {
+  display: none !important;
+}
+html.web-phone .home-screen-shell,
+html.web-phone .home-shell,
+html.web-phone .home-screen-shell.home-layout-modern,
+html.web-phone .home-screen-shell.home-layout-classic,
+html.web-phone .home-screen-shell.home-layout-grid {
+  --home-sidebar-content-offset: 0px;
+  --legacy-sidebar-rail-width: 0px;
+  --modern-sidebar-collapsed-width: 0px;
+  --home-content-start: 16px;
+  --home-track-end: 16px;
+  --home-continue-track-end: 16px;
+  --home-poster-width: 118px;
+  --home-poster-radius: 12px;
+  --home-continue-width: 236px;
+  --home-continue-height: 134px;
+  --home-track-gap: 10px;
+  --home-row-gap: 12px;
+}
+html.web-phone .home-main {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+  width: 100% !important;
+}
+html.web-phone .hv-screen {
+  margin-left: 0;
+}
+/* Space under scrolling screens for the floating tab bar. */
+html.web-phone.web-tabbar-visible .home-screen-shell,
+html.web-phone.web-tabbar-visible .home-main,
+html.web-phone.web-tabbar-visible .search-screen,
+html.web-phone.web-tabbar-visible .library-screen,
+html.web-phone.web-tabbar-visible .settings-screen,
+html.web-phone.web-tabbar-visible .settings-shell,
+html.web-phone.web-tabbar-visible .hv-screen,
+html.web-phone.web-tabbar-visible .discover-screen {
+  padding-bottom: 92px !important;
+}
+html.web-phone .home-screen-shell.home-layout-modern {
+  --modern-rows-viewport-height: 52%;
+  --modern-rows-viewport-padding-bottom: 40vh;
+}
+
+/* Detail page on a phone: backdrop hero with the title and actions at its
+   bottom, then a single readable column (the NuvioMobile order). */
+html.web-phone .series-detail-shell {
+  --detail-safe-x: 16px;
+  --detail-episode-safe-x: 16px;
+  --detail-action-gap: 12px;
+  --detail-button-height: 48px;
+  --detail-control-size: 48px;
+  --detail-title-size: 30px;
+  --detail-section-title-size: 20px;
+  --detail-label-size: 15px;
+  --detail-body-size: 14px;
+  --detail-caption-size: 12px;
+}
+html.web-phone .detail-hero-section {
+  min-height: 58vh;
+  height: auto;
+  padding: 0 16px 16px;
+  justify-content: flex-end;
+}
+html.web-phone .series-detail-title {
+  font-size: var(--detail-title-size);
+  line-height: 1.08;
+  margin: 0 0 10px;
+}
+html.web-phone .series-detail-logo {
+  max-width: 60%;
+  max-height: 80px;
+}
+html.web-phone .series-detail-description,
+html.web-phone .detail-synopsis-preview {
+  font-size: 14px;
+  line-height: 22px;
+}
+html.web-phone .series-detail-actions {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+html.web-phone .series-detail-actions .focusable,
+html.web-phone .series-detail-actions button {
+  min-height: 48px;
+  padding: 10px 22px;
+  font-size: 16px;
+}
+html.web-phone .series-detail-content,
+html.web-phone .movie-detail-content {
+  padding: 12px 16px 60px;
+}
+/* The back button sits over the hero's top-left; keep hero text clear of it. */
+html.web-back-visible.web-phone .detail-hero-section {
+  padding-top: 64px;
+}
+
+/* Streams on a phone: full-width list, chips row scrolls. */
+html.web-phone .stream-route-left {
+  padding: 64px 16px 0;
+}
+html.web-phone .stream-route-title {
+  font-size: 24px;
+}
+html.web-phone .stream-route-list {
+  padding: 10px 12px 40px;
+}
+html.web-phone .stream-route-card {
+  border-radius: 12px;
+  padding: 14px;
+}
+
+/* Settings / search / library headers leave room for the back button. */
+html.web-phone .settings-shell,
+html.web-phone .settings-screen,
+html.web-phone .search-screen,
+html.web-phone .library-screen,
+html.web-phone .seeall-screen,
+html.web-phone .catalog-seeall-shell {
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+}
+
+/* Player on a phone: bigger touch targets, no clock (kept in the layout so
+   the bottom block stays at the bottom). */
+html.web-phone .player-controls-top {
+  visibility: hidden;
+}
+html.web-phone .player-control-btn {
+  --player-control-size: 46px;
+}
+html.web-phone .player-controls-row {
+  gap: 10px;
+}
+html.web-phone .player-control-buttons {
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+html.web-phone .player-control-buttons::-webkit-scrollbar {
+  display: none;
+}
+html.web-phone .player-time-label {
+  font-size: 13px;
+  white-space: nowrap;
+}
+html.web-phone .player-meta .player-title {
+  font-size: 18px;
+}
+html.web-phone .player-web-fullscreen {
+  margin-left: 6px;
+  width: 36px;
+  height: 36px;
+}
+/* Landscape phone: tighter vertical rhythm. */
+@media (max-height: 460px) {
+  html.web-phone .detail-hero-section {
+    min-height: 80vh;
+  }
+  html.web-phone .web-tab-bar {
+    height: 52px;
+    bottom: 8px;
+    left: 56px;
+    right: 56px;
+  }
+  html.web-phone .web-tab-bar-label {
+    display: none;
+  }
+  html.web-phone.web-tabbar-visible .home-screen-shell,
+  html.web-phone.web-tabbar-visible .home-main {
+    padding-bottom: 70px !important;
+  }
+}
+
+/* Settings on a phone: the TV's two-pane card becomes a section chip row
+   over a full-width content column. */
+html.web-phone .settings-workspace {
+  width: auto;
+  height: auto;
+  min-height: 100vh;
+  margin: 0;
+  padding: 16px 12px 100px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+html.web-phone .settings-sidebar-frame {
+  flex: 0 0 auto;
+  height: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+html.web-phone .settings-sidebar-frame::-webkit-scrollbar {
+  display: none;
+}
+html.web-phone .settings-sidebar {
+  width: max-content;
+  height: auto;
+  flex-direction: row;
+  gap: 8px;
+  padding: 2px 4px;
+}
+html.web-phone .settings-nav-item {
+  min-height: 42px;
+  height: 42px;
+  padding: 0 14px;
+  gap: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+html.web-phone .settings-nav-item > svg {
+  display: none;
+}
+html.web-phone .settings-nav-leading {
+  width: auto;
+  gap: 8px;
+  font-size: 14px;
+}
+html.web-phone .settings-nav-leading svg,
+html.web-phone .settings-nav-leading .material-icons {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+}
+html.web-phone .settings-scroll-indicator {
+  display: none !important;
+}
+html.web-phone .settings-content-frame {
+  height: auto;
+  overflow: visible;
+}
+html.web-phone .settings-content {
+  width: 100%;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+}
+html.web-phone .settings-content-header {
+  padding: 4px 0 12px;
+}
+html.web-phone .settings-shell {
+  --settings-title-size: 26px;
+  --settings-section-title-size: 18px;
+  --settings-row-title-size: 15px;
+  --settings-row-subtitle-size: 13px;
+  --settings-row-height: 56px;
+  --settings-row-padding-x: 16px;
+}
+
+/* Search on a phone: compact icon buttons and a full-width field. */
+html.web-phone .search-header {
+  grid-template-columns: 44px 44px minmax(0, 1fr);
+  gap: 10px;
+  padding: 16px 16px 0;
+  margin-bottom: 8px;
+}
+html.web-phone .search-header.no-discover {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+html.web-phone .search-header.no-voice {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+html.web-phone .search-header.no-discover.no-voice {
+  grid-template-columns: minmax(0, 1fr);
+}
+html.web-phone .search-discover-btn,
+html.web-phone .search-voice-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 14px;
+}
+html.web-phone .search-action-icon {
+  width: 22px;
+  height: 22px;
+  font-size: 22px;
+}
+html.web-phone .search-input-field {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  font-size: 16px;
+}
+html.web-phone .search-empty-state {
+  padding: 24px 16px;
+}
+html.web-phone .search-empty-state .material-icons,
+html.web-phone .search-empty-icon {
+  font-size: 56px;
+}
+html.web-phone .search-empty-title {
+  font-size: 24px;
+}
+html.web-phone .search-empty-subtitle {
+  font-size: 14px;
+}
+
+/* Detail actions: the circle buttons keep their icon. */
+html.web-phone .series-circle-btn {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  padding: 0;
+}
+html.web-phone .series-btn-svg {
+  width: 22px;
+  height: 22px;
+}
+html.web-phone .series-primary-btn {
+  height: 48px;
+  font-size: 16px;
+  padding: 0 22px;
+}
+
+/* Settings content on a phone: TV sizes scaled to the mobile card. */
+html.web-phone .settings-content-frame,
+html.web-phone .settings-content,
+html.web-phone .settings-group-card,
+html.web-phone .settings-stack,
+html.web-phone .settings-content-header {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+html.web-phone .settings-content {
+  gap: 14px;
+}
+html.web-phone .settings-title {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+html.web-phone .settings-subtitle {
+  margin-top: 4px;
+  font-size: 14px;
+}
+html.web-phone .settings-group-card {
+  border-radius: 20px;
+  padding: 10px;
+}
+html.web-phone .settings-group-heading {
+  padding: 6px 8px 10px;
+}
+html.web-phone .settings-group-title {
+  font-size: 16px;
+}
+html.web-phone .settings-group-subtitle,
+html.web-phone .settings-row-subtitle,
+html.web-phone .settings-row-value {
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: normal;
+}
+html.web-phone .settings-row-title {
+  font-size: 15px;
+  line-height: 1.3;
+}
+html.web-phone .settings-action-row,
+html.web-phone .settings-toggle-row,
+html.web-phone .settings-information-row,
+html.web-phone .settings-row {
+  min-height: 56px;
+  padding: 10px 12px;
+  gap: 12px;
+  border-radius: 14px;
+  min-width: 0;
+  white-space: normal;
+}
+html.web-phone .settings-row-copy {
+  min-width: 0;
+}
+html.web-phone .settings-row-leading-icon {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  font-size: 22px;
+  border-radius: 12px;
+}
+html.web-phone .settings-row-chevron,
+html.web-phone .settings-row-icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* Detail circle buttons must keep their icon on a phone. */
+html.web-platform.web-phone .series-detail-actions .series-circle-btn {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+html.web-platform.web-phone .series-circle-btn .series-btn-svg {
+  width: 22px;
+  height: 22px;
+  max-width: none;
+}
+html.web-platform.web-phone .series-detail-actions .series-primary-btn {
+  height: 48px;
+  padding: 0 22px;
+  font-size: 16px;
+}
+
+/* Settings shell on a phone scrolls as one page. */
+html.web-phone #settings,
+html.web-phone .settings-shell {
+  height: auto;
+  min-height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+html.web-phone .settings-workspace {
+  width: 100%;
+  max-width: 100%;
+  padding: 18px 0 100px;
+}
+
+/* Library on a phone: stacked header, full-width chips and pickers. */
+html.web-phone .library-page {
+  padding: 16px 16px 100px;
+  min-height: 100vh;
+}
+html.web-phone .library-page-header {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-bottom: 16px;
+}
+html.web-phone .library-page-title {
+  font-size: 32px;
+  letter-spacing: -0.5px;
+}
+html.web-phone .library-page-source {
+  padding-top: 0;
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+html.web-phone .library-view-mode-tabs,
+html.web-phone .library-source-tabs {
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+html.web-phone .library-view-mode-tab,
+html.web-phone .library-source-tab {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+html.web-phone .library-picker-groups {
+  gap: 8px;
+  margin-bottom: 16px;
+}
+html.web-phone .library-picker-row {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+html.web-phone .library-picker {
+  flex: 1 1 140px;
+  min-width: 140px;
+}
+html.web-phone .library-picker-button,
+html.web-phone .library-picker-trigger,
+html.web-phone .library-picker select {
+  min-height: 40px;
+  font-size: 14px;
+  padding: 6px 12px;
+}
+html.web-phone .library-picker-label {
+  font-size: 11px;
+}
+html.web-phone .library-empty-state {
+  padding: 24px 0;
+}
+html.web-phone .library-empty-title {
+  font-size: 24px;
+}
+html.web-phone .library-empty-copy {
+  font-size: 15px;
+}
+html.web-phone .library-loading-label {
+  font-size: 16px;
+}
+
+/* Settings section chips: the TV marquee label sized for 112 px pills. */
+html.web-phone .settings-nav-label-wrap {
+  height: auto;
+  max-height: none;
+  line-height: 20px;
+  overflow: visible;
+}
+html.web-phone .settings-nav-label {
+  position: static;
+  transform: none;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+/* Search empty state copy. */
+html.web-phone .search-empty-state > * {
+  font-size: 15px;
+  line-height: 1.3;
+}
+html.web-phone .search-empty-state > .search-empty-icon {
+  font-size: 56px;
+  line-height: 1;
+}
+html.web-phone .search-empty-state > :nth-child(2) {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 12px 0 6px;
+}
+
+/* Library pickers (Type / Sort / Watched). */
+html.web-phone .library-picker-anchor {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  gap: 8px;
+}
+html.web-phone .library-picker-title {
+  font-size: 11px;
+  letter-spacing: 0.4px;
+}
+html.web-phone .library-picker-value {
+  font-size: 14px;
+}
+html.web-phone .library-picker-chevron,
+html.web-phone .library-picker-icon svg {
+  width: 18px;
+  height: 18px;
+}
+html.web-phone .library-picker-menu,
+html.web-phone .library-picker-option {
+  font-size: 14px;
+}
+
+html.web-phone .library-picker-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+html.web-phone .library-picker-title,
+html.web-phone .library-picker-value {
+  position: static;
+  transform: none;
+  line-height: 1.2;
+}

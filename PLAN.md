@@ -410,10 +410,12 @@ sync for TVs.
     HEVC when `nuvioCaps` says so, never Dolby Vision profile 5) else encoded to H.264 ≤1080p
     with HDR tone-mapping, hardware acceleration if the LXC exposes a GPU; **every** audio track
     becomes an AAC rendition (AAC copied) so the player's audio menu switches between them; text
-    subtitle tracks (SRT/ASS/tx3g) become WebVTT renditions. The server writes uniform VOD
-    playlists from the probed duration and runs ffmpeg from the requested segment with
-    `-copyts`, restarting it when the player seeks outside the produced window, so seeking works
-    anywhere without transcoding the whole file first. Concurrent-process cap (2), max duration
+    subtitle tracks (SRT/ASS/tx3g) become WebVTT renditions. The server reads the container's keyframe index
+    (`lib/relayKeyframes.ts`: MKV Cues, MP4 stss, a few range requests) and plans segment
+    boundaries on keyframes (uniform when the video is encoded), writes the VOD playlists from
+    that plan and runs ffmpeg's `segment` muxer with those exact split times from the requested
+    segment, `-copyts` + `mpegts_copyts` keeping absolute timestamps; a seek outside the produced
+    window restarts ffmpeg there, so seeking works anywhere without transcoding the whole file. Concurrent-process cap (2), max duration
     (4 h), segments pruned behind the playhead, sessions dropped 5 min after the player's last
     request (the player pings the master playlist every 30 s while open).
 - `GET /tracks/<url>` → audio/subtitle track listing (ffprobe), matching the upstream
@@ -561,3 +563,8 @@ Decided 2026-11-28: recommended defaults for all seven.
     AC3/EAC3/DTS audio, which played silently or not at all. The relay now probes every stream
     and serves an on-demand, seekable HLS session with per-track audio and subtitle renditions
     (§5.4); the remux-to-MP4 mode is gone. Decided 2026-11-29.
+11. **Browser chrome and phone layout** (user request after the first update): a round Back
+    button on pushed screens and in the player, a Full screen button next to the time, and on
+    phones a bottom tab bar in place of the TV sidebar with mobile-sized Home/Detail/Streams/
+    Settings/Search/Library/player styles, following the NuvioMobile app's structure
+    (`js/platform/web/webChrome.js`, `web/web.css`). Decided 2026-11-29.

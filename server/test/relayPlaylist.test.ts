@@ -7,8 +7,10 @@ import {
   parseVtt,
   parseVttTime,
   segmentCount,
+  segmentLength,
   sliceVtt
 } from "../src/lib/relayPlaylist.js";
+import { planBoundaries } from "../src/lib/relayKeyframes.js";
 
 describe("master playlist", () => {
   it("lists audio and subtitle renditions and one video variant", () => {
@@ -95,13 +97,27 @@ describe("master playlist", () => {
 });
 
 describe("media playlist", () => {
+  it("plans boundaries on the uniform grid or on keyframes", () => {
+    expect(planBoundaries(10, 4, null)).toEqual([0, 4, 8]);
+    expect(planBoundaries(8, 4, null)).toEqual([0, 4]);
+    expect(planBoundaries(0.1, 4, null)).toEqual([0]);
+    // Keyframes every 2.78 s: cut on the first keyframe at least 4 s after the last cut.
+    expect(planBoundaries(20, 4, [0, 2.78, 5.56, 8.34, 11.12, 13.9, 16.68, 19.46])).toEqual([
+      0, 5.56, 11.12, 16.68
+    ]);
+    // Long GOPs: segments are as long as the GOP.
+    expect(planBoundaries(30, 4, [0, 10.4, 20.8])).toEqual([0, 10.4, 20.8]);
+    expect(segmentLength([0, 10.4, 20.8], 30_000, 1)).toBeCloseTo(10.4);
+    expect(segmentLength([0, 10.4, 20.8], 30_000, 2)).toBeCloseTo(9.2);
+  });
+
   it("covers the duration with uniform segments and a shorter last one", () => {
     expect(segmentCount(10_000, 4)).toBe(3);
     expect(segmentCount(8_000, 4)).toBe(2);
     expect(segmentCount(100, 4)).toBe(1);
     const playlist = buildMediaPlaylist({
       durationMs: 10_000,
-      segmentSeconds: 4,
+      boundaries: planBoundaries(10, 4, null),
       uri: (k) => `0_${k}.ts`
     });
     expect(playlist).toBe(
@@ -121,6 +137,17 @@ describe("media playlist", () => {
         "#EXT-X-ENDLIST",
         ""
       ].join("\n")
+    );
+    const keyframeCut = buildMediaPlaylist({
+      durationMs: 30_000,
+      boundaries: [0, 10.4, 20.8],
+      independent: false,
+      uri: (k) => `0_${k}.ts`
+    });
+    expect(keyframeCut).toContain("#EXT-X-TARGETDURATION:11");
+    expect(keyframeCut).not.toContain("INDEPENDENT");
+    expect(keyframeCut).toContain(
+      "#EXTINF:10.400,\n0_0.ts\n#EXTINF:10.400,\n0_1.ts\n#EXTINF:9.200,\n0_2.ts"
     );
   });
 });

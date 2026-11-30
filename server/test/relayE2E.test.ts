@@ -484,6 +484,10 @@ describeFfmpeg("relay end-to-end", () => {
     expect(body.subtitleTracks).toHaveLength(1);
     const base = `/relay/hls/${body.sessionId}`;
 
+    // The MKV cue index was read: segments sit on keyframes (every 1 s here).
+    const videoPlaylist = (await app.inject({ url: `${base}/v.m3u8`, cookies })).body;
+    expect(videoPlaylist).toContain("#EXT-X-INDEPENDENT-SEGMENTS");
+    expect(videoPlaylist).toContain("#EXTINF:4.000,\n0_00000.ts");
     const master = (await app.inject({ url: `${base}/index.m3u8`, cookies })).body;
     expect(master).toContain('NAME="English · AAC 1.0",DEFAULT=YES');
     expect(master).toContain('NAME="French · AC3 1.0",DEFAULT=NO');
@@ -495,12 +499,32 @@ describeFfmpeg("relay end-to-end", () => {
     const subPlaylist = (await app.inject({ url: `${base}/s0.m3u8`, cookies })).body;
     expect(subPlaylist).toContain("s0_1.vtt");
 
-    // Seek first: the session starts at segment 2 without producing 0 and 1.
+    // Seek first: the session starts at segment 2 without producing 0 and 1,
+    // and the segment keeps the source's own timestamps (8 s in).
     const late = await app.inject({ url: `${base}/0_00002.ts`, cookies });
     expect(late.statusCode).toBe(200);
     expect(late.rawPayload[0]).toBe(0x47);
     const cacheDir = path.join(tmp, "data", "relay-cache", body.sessionId);
     expect(fs.existsSync(path.join(cacheDir, "0_00000.ts"))).toBe(false);
+    const firstPts = spawnSync(
+      FFMPEG.replace(/ffmpeg$/, "ffprobe"),
+      [
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "packet=pts_time",
+        "-of",
+        "csv=p=0",
+        "-read_intervals",
+        "%+#1",
+        path.join(cacheDir, "0_00002.ts")
+      ],
+      { encoding: "utf8" }
+    ).stdout.trim();
+    expect(Number(firstPts.split(",")[0])).toBeGreaterThan(7.5);
+    expect(Number(firstPts.split(",")[0])).toBeLessThan(8.5);
 
     // Back to the start: a second run from segment 0.
     const first = await app.inject({ url: `${base}/0_00000.ts`, cookies });
