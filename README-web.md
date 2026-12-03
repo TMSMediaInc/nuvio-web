@@ -21,12 +21,13 @@ Two doors, like a TV in a locked house:
 Each family member can use their own Nuvio account on their own device; the family password is
 only the lock on the door.
 
-The TV sidebar is replaced by a floating bottom bar (Home, Search, Library, Settings) on every
-screen size, like the Nuvio mobile app; pushed screens such as a title or its sources get a round
-**Back** button in the top-left corner. Reloading the page reopens the screen you were on and
-keeps your profile (Settings → Advanced → Remember Last Profile turns that off). Phones get the
-mobile layout in both portrait and landscape; the Home Videos upload screen lives under
-Settings → Content & Discovery.
+Every page uses the Nuvio mobile app's layout on every screen size: a floating bottom bar
+(Home, Search, Library, Settings) instead of the TV sidebar, pushed screens such as a title or its
+sources with a round **Back** button in the top-left corner, and single-column settings, sources
+and sign-in pages that are centred on wide screens. Tablets and desktops get the same pages with
+larger cards and text. Reloading the page reopens the screen you were on and keeps your profile
+(Settings → Advanced → Remember Last Profile turns that off). The Home Videos upload screen lives
+under Settings → Content & Discovery.
 
 **The player on a phone** is the mobile app's player: Back top-left, Lock and Full screen
 top-right, replay 10 s / play / forward 10 s in the middle, the title, a draggable seek bar and
@@ -136,8 +137,9 @@ Everything the TV remote does works with the arrow keys, Enter and Escape. On to
 | Escape / Backspace        | Back (on Home: opens the sidebar)      |
 | Tap / swipe on phones     | Select / scroll rows                   |
 
-Phones and tablets get a compact layout (smaller cards, stacked panels); the TV layout stays on
-wide screens. The browser's own back button follows Nuvio's navigation.
+Only the player differs by device: phones get the touch player (tap, double-tap, drag gestures),
+computers keep the TV control bar with mouse and keyboard. The browser's own back button follows
+Nuvio's navigation.
 
 ## Limits worth knowing
 

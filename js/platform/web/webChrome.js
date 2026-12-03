@@ -1,17 +1,24 @@
 import { Platform } from "../index.js";
 import { I18n } from "../../i18n/index.js";
-import { isWebPhoneViewport } from "./webLayout.js";
+import { isWebDesktopViewport, isWebMobileUi, isWebPhoneViewport } from "./webLayout.js";
 
 // Browser chrome the TV app never needed: a back button on pushed screens
 // (a TV has a Back key, a browser tab does not) and a floating bottom tab
-// bar in place of the TV sidebar on every screen size (the layout
-// NuvioMobile uses; a mouse has no "hover the rail" habit either).
+// bar in place of the TV sidebar. The whole web build uses the NuvioMobile
+// layout on every screen size; this module also keeps the viewport classes
+// (`web-mobile`, `web-phone`, `web-wide`, `web-desktop`) on <html> current.
 //
 // `Router` and the sidebar items are injected by app.js so this module does
 // not pull the navigation stack into the platform layer.
 
 const ROOT_ROUTES = new Set(["home", "search", "library", "settings", "discover"]);
-const NO_BACK_ROUTES = new Set(["home", "player", "account", "experienceModeSelection"]);
+const NO_BACK_ROUTES = new Set([
+  "home",
+  "player",
+  "account",
+  "experienceModeSelection",
+  "profileSelection"
+]);
 
 const BACK_ICON =
   '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>';
@@ -86,12 +93,12 @@ export function installWebChrome({
   function sync() {
     const route = String(Router.getCurrent?.() || "");
     const phone = isWebPhoneViewport();
-    document.documentElement.classList.toggle("web-phone", phone);
-    // Compact: phones plus windows too narrow for the TV two-pane settings.
-    document.documentElement.classList.toggle(
-      "web-compact",
-      phone || Number(globalThis.innerWidth || 0) <= 1100
-    );
+    const classes = document.documentElement.classList;
+    // The mobile layout on every size; "wide" and "desktop" only scale it up.
+    classes.toggle("web-mobile", isWebMobileUi());
+    classes.toggle("web-phone", phone);
+    classes.toggle("web-wide", !phone);
+    classes.toggle("web-desktop", isWebDesktopViewport());
     // Root tabs on a phone are reached from the tab bar, as in the mobile app.
     const showBack = Boolean(route) && !NO_BACK_ROUTES.has(route) && !ROOT_ROUTES.has(route);
     backButton.hidden = !showBack;
@@ -137,7 +144,8 @@ export function installWebChrome({
   const timer = setInterval(() => {
     if (
       String(Router.getCurrent?.() || "") !== lastRoute ||
-      document.documentElement.classList.contains("web-phone") !== isWebPhoneViewport()
+      document.documentElement.classList.contains("web-phone") !== isWebPhoneViewport() ||
+      document.documentElement.classList.contains("web-desktop") !== isWebDesktopViewport()
     )
       sync();
   }, 400);

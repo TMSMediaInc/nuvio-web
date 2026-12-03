@@ -312,10 +312,14 @@ Everything else is new files. Keep this list short on purpose.
 
 ### 4.3 Responsive approach
 
-Desktop keeps the TV look: the existing `clamp(px, vw, px)` tokens already scale well at
-1280–1920 px. Phone is an override layer, not a redesign: fewer columns, smaller tokens, sidebar
-becomes a bottom/overlay nav, player controls move above the home-indicator safe area. Arrow-key
-navigation keeps working everywhere because the focus engine is geometry-based.
+The web build uses the NuvioMobile layout on every screen size (decision 12): `web/web.css`
+is appended after the TV stylesheet and is mobile-first. `html.web-mobile` (always set) carries
+the phone tokens and per-screen rules (floating tab bar, stacked settings, hero-band title page,
+single-column sources, natively scrolling screens); `html.web-wide` (> 700 px) and
+`html.web-desktop` (> 1100 px) scale the same layout up (larger cards and text, centred reading
+columns). `html.web-phone` marks a real phone and only drives the touch player chrome,
+fullscreen-on-play and the landscape tweaks. Arrow-key navigation keeps working everywhere
+because the focus engine is geometry-based.
 
 ### 4.4 Acceptance for Phase 1
 
@@ -568,3 +572,8 @@ Decided 2026-11-28: recommended defaults for all seven.
     phones a bottom tab bar in place of the TV sidebar with mobile-sized Home/Detail/Streams/
     Settings/Search/Library/player styles, following the NuvioMobile app's structure
     (`js/platform/web/webChrome.js`, `web/web.css`). Decided 2026-11-29.
+12. **Mobile layout everywhere** (user request after the phone rebuild): the TV layout's spacing
+    never fit a browser window, so every page (Home, title, sources, search, library, settings,
+    profiles, sign-in, add-ons, Home Videos) now uses the mobile layout on desktop too, scaled
+    up with `html.web-wide` / `html.web-desktop`; the TV-look desktop override layer is gone.
+    The player keeps its desktop control bar on computers. Decided 2026-12-02.

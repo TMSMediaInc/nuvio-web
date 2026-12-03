@@ -34,371 +34,344 @@ html.web-platform .stream-route-browser-unsupported {
 }
 
 /* ---------------------------------------------------------------------------
-   Responsive layer. Desktop keeps the TV look (the clamp() tokens already
-   scale between 1280 and 1920 px); tablets and phones get smaller tokens and
-   per-screen overrides below. Arrow-key navigation keeps working everywhere
-   because the focus engine is geometry based.
+   Mobile layout. The web target uses the NuvioMobile layout on every screen
+   size (`html.web-mobile` is always set): phone tokens and per-screen rules
+   below, then a scale-up layer for tablets (`html.web-wide`, > 700 px) and
+   desktops (`html.web-desktop`, > 1100 px) at the end of this file. Only the
+   player keeps a phone / desktop split (`html.web-phone`: touch chrome).
+   Arrow-key navigation keeps working everywhere because the focus engine is
+   geometry based.
    ------------------------------------------------------------------------- */
 
-@media (max-width: 1100px) {
-  html.web-platform {
-    --tv-safe-gutter: 22px;
-    --tv-safe-gutter-wide: 26px;
-    --tv-button-height: 50px;
-    --tv-button-padding-x: 20px;
-    --tv-control-size: 54px;
-    --tv-control-icon-size: 26px;
-    --tv-body-text: 17px;
-    --tv-subtitle-text: 22px;
-    --tv-title-text: 38px;
-  }
+html.web-mobile {
+  --tv-safe-gutter: 14px;
+  --tv-safe-gutter-wide: 16px;
+  --tv-card-radius: 12px;
+  --tv-card-gap: 10px;
+  --tv-button-height: 44px;
+  --tv-button-padding-x: 16px;
+  --tv-control-size: 44px;
+  --tv-control-icon-size: 22px;
+  --tv-caption-text: 12px;
+  --tv-secondary-text: 14px;
+  --tv-body-text: 15px;
+  --tv-subtitle-text: 18px;
+  --tv-title-text: 26px;
+}
+html.web-mobile body {
+  font-size: var(--tv-body-text);
 }
 
-@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
-  html.web-platform {
-    --tv-safe-gutter: 14px;
-    --tv-safe-gutter-wide: 16px;
-    --tv-card-radius: 12px;
-    --tv-card-gap: 10px;
-    --tv-button-height: 44px;
-    --tv-button-padding-x: 16px;
-    --tv-control-size: 44px;
-    --tv-control-icon-size: 22px;
-    --tv-caption-text: 12px;
-    --tv-secondary-text: 14px;
-    --tv-body-text: 15px;
-    --tv-subtitle-text: 18px;
-    --tv-title-text: 26px;
-  }
-  html.web-platform body {
-    font-size: var(--tv-body-text);
-  }
-
-  /* Profile picker */
-  html.web-platform .profile-title {
-    font-size: 36px;
-    line-height: 1.1;
-  }
-
-  /* Home */
-  html.web-platform .home-screen-shell,
-  html.web-platform .home-shell {
-    --home-poster-width: 108px;
-    --home-poster-radius: 12px;
-    --home-continue-width: 214px;
-    --home-continue-height: 120px;
-    --home-track-gap: 10px;
-    --home-row-gap: 10px;
-    --home-content-start: 14px;
-    --home-track-end: 14px;
-    --home-continue-track-end: 14px;
-    --legacy-sidebar-rail-width: 56px;
-    --legacy-sidebar-open-width: 240px;
-    --legacy-sidebar-item-width: 44px;
-    --legacy-sidebar-item-height: 48px;
-    --legacy-sidebar-padding: 6px;
-    --legacy-sidebar-item-gap: 10px;
-    --sidebar-leading-visual-size: 36px;
-    --sidebar-icon-size: 22px;
-    --modern-sidebar-collapsed-width: 64px;
-    --modern-sidebar-open-width: 280px;
-    --modern-sidebar-surface-width: 250px;
-    --modern-sidebar-button-height: 56px;
-    --modern-sidebar-button-gap: 10px;
-    --modern-sidebar-pill-height: 48px;
-  }
-  html.web-platform .home-hero-description {
-    max-width: 100%;
-  }
-
-  /* Detail */
-  html.web-platform .detail-hero-section {
-    min-height: 50vh;
-    padding-bottom: 12px;
-  }
-  html.web-platform .detail-hero-brand {
-    min-height: 90px;
-  }
-
-  /* Streams: one column, meta on top */
-  html.web-platform .stream-route-content {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  html.web-platform .stream-route-left {
-    padding-inline: var(--tv-safe-gutter);
-  }
-
-  /* Player: smaller controls, clear of the home indicator */
-  html.web-platform #playerUiRoot {
-    --player-controls-x: 12px;
-    --player-controls-y: 10px;
-    --player-control-size: 40px;
-  }
-  html.web-platform .player-controls-overlay {
-    padding-bottom: calc(var(--player-controls-y) + env(safe-area-inset-bottom, 0px));
-  }
-
-  /* Grids */
-  html.web-platform .seeall-grid,
-  html.web-platform .discover-grid,
-  html.web-platform .library-grid {
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)) !important;
-  }
+/* Profile picker */
+html.web-mobile .profile-title {
+  font-size: 36px;
+  line-height: 1.1;
 }
 
-@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
-  /* Profile picker: cards sized for a phone */
-  html.web-platform .profile-subtitle {
-    margin-top: 10px;
-    font-size: 16px;
-  }
-  html.web-platform .profile-grid {
-    gap: 20px;
-    min-height: 0;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  html.web-platform .profile-card {
-    width: 140px;
-  }
-  html.web-platform .profile-avatar-ring {
-    width: 112px;
-    height: 112px;
-  }
-  html.web-platform .profile-avatar {
-    width: 94px;
-    height: 94px;
-    font-size: 38px;
-  }
-  html.web-platform .profile-primary-dot {
-    width: 28px;
-    height: 28px;
-    font-size: 14px;
-  }
-  html.web-platform .profile-name {
-    margin-top: 12px;
-    font-size: 18px;
-  }
-  html.web-platform .profile-badge {
-    font-size: 12px;
-  }
-  html.web-platform .profile-hint {
-    font-size: 14px;
-  }
-
-  /* Home cards (modern + classic share .home-content-card) */
-  html.web-platform .home-content-card {
-    min-width: 0;
-    max-width: none;
-    min-height: 0;
-  }
-  html.web-platform .home-screen-shell.home-layout-modern {
-    --home-sidebar-content-offset: 56px;
-  }
-  html.web-platform .home-row-title {
-    font-size: 17px;
-  }
-  html.web-platform .home-modern-hero-meta-line {
-    font-size: 13px;
-  }
-  html.web-platform .home-hero-description {
-    font-size: 14px;
-  }
+/* Home */
+html.web-mobile .home-screen-shell,
+html.web-mobile .home-shell {
+  --home-poster-width: 108px;
+  --home-poster-radius: 12px;
+  --home-continue-width: 214px;
+  --home-continue-height: 120px;
+  --home-track-gap: 10px;
+  --home-row-gap: 10px;
+  --home-content-start: 14px;
+  --home-track-end: 14px;
+  --home-continue-track-end: 14px;
+  --legacy-sidebar-rail-width: 56px;
+  --legacy-sidebar-open-width: 240px;
+  --legacy-sidebar-item-width: 44px;
+  --legacy-sidebar-item-height: 48px;
+  --legacy-sidebar-padding: 6px;
+  --legacy-sidebar-item-gap: 10px;
+  --sidebar-leading-visual-size: 36px;
+  --sidebar-icon-size: 22px;
+  --modern-sidebar-collapsed-width: 64px;
+  --modern-sidebar-open-width: 280px;
+  --modern-sidebar-surface-width: 250px;
+  --modern-sidebar-button-height: 56px;
+  --modern-sidebar-button-gap: 10px;
+  --modern-sidebar-pill-height: 48px;
+}
+html.web-mobile .home-hero-description {
+  max-width: 100%;
 }
 
-@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
-  html.web-platform .profile-card .profile-avatar-ring,
-  html.web-platform .profile-card.focused .profile-avatar-ring,
-  html.web-platform .profile-grid-compact .profile-card .profile-avatar-ring,
-  html.web-platform .profile-grid-compact .profile-card.focused .profile-avatar-ring {
-    width: 112px;
-    height: 112px;
-    border-width: 4px;
-  }
-  html.web-platform .profile-card .profile-avatar,
-  html.web-platform .profile-card.focused .profile-avatar {
-    width: 94px;
-    height: 94px;
-    font-size: 38px;
-  }
+/* Detail */
+html.web-mobile .detail-hero-section {
+  min-height: 50vh;
+  padding-bottom: 12px;
+}
+html.web-mobile .detail-hero-brand {
+  min-height: 90px;
 }
 
-@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
-  /* Modern Home: hero media full width on top, copy below, smaller tokens */
-  html.web-platform .home-screen-shell.home-layout-modern,
-  html.web-platform .home-screen-shell.home-layout-classic,
-  html.web-platform .home-screen-shell.home-layout-grid {
-    --home-poster-width: 108px;
-    --home-content-start: 14px;
-    --home-track-end: 14px;
-    --home-row-gap: 10px;
-    --modern-track-peek-extension: 14px;
-    --modern-hero-media-width: 100%;
-    --modern-hero-copy-top-safe: 16px;
-    --modern-hero-copy-right: 14px;
-    --modern-hero-copy-max-width: 100%;
-    --modern-hero-logo-max-width: 200px;
-    --modern-hero-logo-max-height: 88px;
-    --modern-hero-title-size: 26px;
-    --modern-hero-title-line-height: 32px;
-    --modern-hero-copy-gap: 8px;
-    --modern-hero-meta-size: 13px;
-    --modern-hero-secondary-size: 13px;
-    --modern-hero-description-size: 14px;
-    --modern-hero-description-line-height: 20px;
-    --modern-rows-viewport-height: 50%;
-    --modern-rows-viewport-padding-bottom: 50vh;
-    --modern-rows-page-height: 54vh;
-  }
-  html.web-platform .home-screen-shell.home-layout-modern .home-modern-hero-media {
-    right: 0;
-  }
+/* Streams: one column, meta on top */
+html.web-mobile .stream-route-content {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+html.web-mobile .stream-route-left {
+  padding-inline: var(--tv-safe-gutter);
 }
 
-@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
-  html.web-platform .home-screen-shell .home-row-title,
-  html.web-platform .home-screen-shell.home-layout-modern .home-row-title {
-    font-size: 17px;
-    line-height: 1.2;
-  }
-  html.web-platform .home-screen-shell.home-layout-modern {
-    --modern-rows-viewport-height: 46%;
-    --modern-rows-viewport-padding-bottom: 46vh;
-    --modern-hero-description-line-height: 18px;
-  }
-  html.web-platform .home-screen-shell.home-layout-modern .home-hero-description {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
+/* Player: smaller controls, clear of the home indicator */
+html.web-phone #playerUiRoot {
+  --player-controls-x: 12px;
+  --player-controls-y: 10px;
+  --player-control-size: 40px;
+}
+html.web-phone .player-controls-overlay {
+  padding-bottom: calc(var(--player-controls-y) + env(safe-area-inset-bottom, 0px));
 }
 
-@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
-  /* Detail: single readable column */
-  html.web-platform .series-detail-content,
-  html.web-platform .movie-detail-content {
-    padding: 16px 14px 80px;
-    --detail-button-height: 44px;
-    --detail-label-size: 15px;
-  }
-  html.web-platform .detail-hero-section {
-    min-height: 0;
-    padding-inline: 0;
-  }
-  html.web-platform .detail-hero-brand {
-    width: auto;
-    min-height: 0;
-    height: auto;
-    max-width: 100%;
-  }
-  html.web-platform .series-detail-logo {
-    max-width: 220px;
-    max-height: 72px;
-    font-size: 26px;
-  }
-  html.web-platform .detail-hero-body,
-  html.web-platform .series-detail-description,
-  html.web-platform .detail-synopsis-preview,
-  html.web-platform .series-detail-support,
-  html.web-platform .detail-meta-stack {
-    width: auto;
-    max-width: 100%;
-  }
-  html.web-platform .series-detail-actions .focusable,
-  html.web-platform .series-detail-actions button {
-    padding: 10px 18px;
-    min-height: 44px;
-  }
-  html.web-platform .series-detail-support {
-    font-size: 14px;
-    margin: 8px 0 12px;
-  }
-  html.web-platform .series-detail-description,
-  html.web-platform .detail-synopsis-preview {
-    font-size: 15px;
-    line-height: 1.4;
-  }
-  html.web-platform .detail-synopsis-more {
-    font-size: 14px;
-  }
-  html.web-platform .detail-meta-row,
-  html.web-platform .detail-meta-genres {
-    font-size: 13px;
-  }
-  html.web-platform .detail-meta-row.secondary {
-    font-size: 12px;
-  }
+/* Grids */
+html.web-mobile .seeall-grid,
+html.web-mobile .discover-grid,
+html.web-mobile .library-grid {
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)) !important;
 }
 
-@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
-  /* Streams: compact single column */
-  html.web-platform .stream-route-left {
-    padding: 12px var(--tv-safe-gutter) 0;
-    align-items: flex-start;
-  }
-  html.web-platform .stream-route-left-inner {
-    width: 100%;
-  }
-  html.web-platform .stream-route-title {
-    font-size: 22px;
-    line-height: 1.15;
-    margin: 0 0 6px;
-  }
-  html.web-platform .stream-route-meta {
-    font-size: 13px;
-  }
-  html.web-platform .stream-route-panel-shell,
-  html.web-platform .stream-route-panel,
-  html.web-platform .stream-route-list {
-    width: 100%;
-    max-width: 100%;
-  }
-  html.web-platform .stream-route-panel-header {
-    padding: 8px var(--tv-safe-gutter);
-  }
-  html.web-platform .stream-route-list {
-    padding: 10px var(--tv-safe-gutter) 48px;
-  }
-  html.web-platform .stream-route-card-row {
-    width: 100%;
-    margin-bottom: 12px;
-  }
-  html.web-platform .stream-route-card {
-    padding: 12px 14px;
-  }
-  html.web-platform .stream-route-card-heading {
-    font-size: 15px;
-  }
-  html.web-platform .stream-route-card-line {
-    font-size: 12px;
-  }
-  html.web-platform .stream-route-card-side {
-    width: auto;
-    min-width: 64px;
-  }
+/* Profile picker: cards sized for a phone */
+html.web-mobile .profile-subtitle {
+  margin-top: 10px;
+  font-size: 16px;
+}
+html.web-mobile .profile-grid {
+  gap: 20px;
+  min-height: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+html.web-mobile .profile-card {
+  width: 140px;
+}
+html.web-mobile .profile-avatar-ring {
+  width: 112px;
+  height: 112px;
+}
+html.web-mobile .profile-avatar {
+  width: 94px;
+  height: 94px;
+  font-size: 38px;
+}
+html.web-mobile .profile-primary-dot {
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+html.web-mobile .profile-name {
+  margin-top: 12px;
+  font-size: 18px;
+}
+html.web-mobile .profile-badge {
+  font-size: 12px;
+}
+html.web-mobile .profile-hint {
+  font-size: 14px;
 }
 
-@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
-  html.web-platform .stream-route-right {
-    padding-right: 0;
-  }
-  html.web-platform .stream-route-card-side {
-    width: 84px;
-    min-width: 0;
-  }
-  html.web-platform .stream-route-addon-badge {
-    width: 44px;
-    height: 44px;
-    font-size: 14px;
-  }
-  html.web-platform .stream-route-addon-name {
-    font-size: 11px;
-  }
-  html.web-platform .stream-route-card-copy {
-    min-width: 0;
-  }
+/* Home cards (modern + classic share .home-content-card) */
+html.web-mobile .home-content-card {
+  min-width: 0;
+  max-width: none;
+  min-height: 0;
+}
+html.web-mobile .home-screen-shell.home-layout-modern {
+  --home-sidebar-content-offset: 56px;
+}
+html.web-mobile .home-row-title {
+  font-size: 17px;
+}
+html.web-mobile .home-modern-hero-meta-line {
+  font-size: 13px;
+}
+html.web-mobile .home-hero-description {
+  font-size: 14px;
+}
+
+html.web-mobile .profile-card .profile-avatar-ring,
+html.web-mobile .profile-card.focused .profile-avatar-ring,
+html.web-mobile .profile-grid-compact .profile-card .profile-avatar-ring,
+html.web-mobile .profile-grid-compact .profile-card.focused .profile-avatar-ring {
+  width: 112px;
+  height: 112px;
+  border-width: 4px;
+}
+html.web-mobile .profile-card .profile-avatar,
+html.web-mobile .profile-card.focused .profile-avatar {
+  width: 94px;
+  height: 94px;
+  font-size: 38px;
+}
+
+/* Modern Home: hero media full width on top, copy below, smaller tokens */
+html.web-mobile .home-screen-shell.home-layout-modern,
+html.web-mobile .home-screen-shell.home-layout-classic,
+html.web-mobile .home-screen-shell.home-layout-grid {
+  --home-poster-width: 108px;
+  --home-content-start: 14px;
+  --home-track-end: 14px;
+  --home-row-gap: 10px;
+  --modern-track-peek-extension: 14px;
+  --modern-hero-media-width: 100%;
+  --modern-hero-copy-top-safe: 16px;
+  --modern-hero-copy-right: 14px;
+  --modern-hero-copy-max-width: 100%;
+  --modern-hero-logo-max-width: 200px;
+  --modern-hero-logo-max-height: 88px;
+  --modern-hero-title-size: 26px;
+  --modern-hero-title-line-height: 32px;
+  --modern-hero-copy-gap: 8px;
+  --modern-hero-meta-size: 13px;
+  --modern-hero-secondary-size: 13px;
+  --modern-hero-description-size: 14px;
+  --modern-hero-description-line-height: 20px;
+  --modern-rows-viewport-height: 50%;
+  --modern-rows-viewport-padding-bottom: 50vh;
+  --modern-rows-page-height: 54vh;
+}
+html.web-mobile .home-screen-shell.home-layout-modern .home-modern-hero-media {
+  right: 0;
+}
+
+html.web-mobile .home-screen-shell .home-row-title,
+html.web-mobile .home-screen-shell.home-layout-modern .home-row-title {
+  font-size: 17px;
+  line-height: 1.2;
+}
+html.web-mobile .home-screen-shell.home-layout-modern {
+  --modern-rows-viewport-height: 46%;
+  --modern-rows-viewport-padding-bottom: 46vh;
+  --modern-hero-description-line-height: 18px;
+}
+html.web-mobile .home-screen-shell.home-layout-modern .home-hero-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Detail: single readable column */
+html.web-mobile .series-detail-content,
+html.web-mobile .movie-detail-content {
+  padding: 16px 14px 80px;
+  --detail-button-height: 44px;
+  --detail-label-size: 15px;
+}
+html.web-mobile .detail-hero-section {
+  min-height: 0;
+  padding-inline: 0;
+}
+html.web-mobile .detail-hero-brand {
+  width: auto;
+  min-height: 0;
+  height: auto;
+  max-width: 100%;
+}
+html.web-mobile .series-detail-logo {
+  max-width: 220px;
+  max-height: 72px;
+  font-size: 26px;
+}
+html.web-mobile .detail-hero-body,
+html.web-mobile .series-detail-description,
+html.web-mobile .detail-synopsis-preview,
+html.web-mobile .series-detail-support,
+html.web-mobile .detail-meta-stack {
+  width: auto;
+  max-width: 100%;
+}
+html.web-mobile .series-detail-actions .focusable,
+html.web-mobile .series-detail-actions button {
+  padding: 10px 18px;
+  min-height: 44px;
+}
+html.web-mobile .series-detail-support {
+  font-size: 14px;
+  margin: 8px 0 12px;
+}
+html.web-mobile .series-detail-description,
+html.web-mobile .detail-synopsis-preview {
+  font-size: 15px;
+  line-height: 1.4;
+}
+html.web-mobile .detail-synopsis-more {
+  font-size: 14px;
+}
+html.web-mobile .detail-meta-row,
+html.web-mobile .detail-meta-genres {
+  font-size: 13px;
+}
+html.web-mobile .detail-meta-row.secondary {
+  font-size: 12px;
+}
+
+/* Streams: compact single column */
+html.web-mobile .stream-route-left {
+  padding: 12px var(--tv-safe-gutter) 0;
+  align-items: flex-start;
+}
+html.web-mobile .stream-route-left-inner {
+  width: 100%;
+}
+html.web-mobile .stream-route-title {
+  font-size: 22px;
+  line-height: 1.15;
+  margin: 0 0 6px;
+}
+html.web-mobile .stream-route-meta {
+  font-size: 13px;
+}
+html.web-mobile .stream-route-panel-shell,
+html.web-mobile .stream-route-panel,
+html.web-mobile .stream-route-list {
+  width: 100%;
+  max-width: 100%;
+}
+html.web-mobile .stream-route-panel-header {
+  padding: 8px var(--tv-safe-gutter);
+}
+html.web-mobile .stream-route-list {
+  padding: 10px var(--tv-safe-gutter) 48px;
+}
+html.web-mobile .stream-route-card-row {
+  width: 100%;
+  margin-bottom: 12px;
+}
+html.web-mobile .stream-route-card {
+  padding: 12px 14px;
+}
+html.web-mobile .stream-route-card-heading {
+  font-size: 15px;
+}
+html.web-mobile .stream-route-card-line {
+  font-size: 12px;
+}
+html.web-mobile .stream-route-card-side {
+  width: auto;
+  min-width: 64px;
+}
+
+html.web-mobile .stream-route-right {
+  padding-right: 0;
+}
+html.web-mobile .stream-route-card-side {
+  width: 84px;
+  min-width: 0;
+}
+html.web-mobile .stream-route-addon-badge {
+  width: 44px;
+  height: 44px;
+  font-size: 14px;
+}
+html.web-mobile .stream-route-addon-name {
+  font-size: 11px;
+}
+html.web-mobile .stream-route-card-copy {
+  min-width: 0;
 }
 
 /* Player: the TV layout keeps the UI root pointer-transparent and only buttons
@@ -756,17 +729,15 @@ html.web-platform .addon-remote-back-link,
   display: none;
 }
 
-@media (max-width: 700px), ((max-height: 520px) and (pointer: coarse)) {
-  .hv-screen {
-    margin-left: var(--legacy-sidebar-rail-width, 56px);
-    padding: 18px 14px 80px 12px;
-  }
-  .hv-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  }
-  .hv-panel {
-    padding: 18px 16px 20px;
-  }
+.hv-screen {
+  margin-left: var(--legacy-sidebar-rail-width, 56px);
+  padding: 18px 14px 80px 12px;
+}
+.hv-grid {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+.hv-panel {
+  padding: 18px 16px 20px;
 }
 
 /* Cloud sign-in on the web: the TV-login page opens in a new tab on this device. */
@@ -968,8 +939,8 @@ html.web-platform .player-time-label {
 }
 
 /* ---------------------------------------------------------------------------
-   Phone layout (≤ 700 px): no TV sidebar, full-width content, room for the
-   tab bar, mobile-sized hero/detail/player.
+   Mobile layout (every width): no TV sidebar, full-width content, room for
+   the tab bar, mobile-sized hero/detail; player sizes are phone-only.
    ------------------------------------------------------------------------- */
 
 /* The TV sidebar is replaced by the floating tab bar on every screen size. */
@@ -999,11 +970,11 @@ html.web-platform.web-tabbar-visible .library-main,
 html.web-platform.web-tabbar-visible .search-content {
   padding-bottom: 96px;
 }
-html.web-phone .home-screen-shell,
-html.web-phone .home-shell,
-html.web-phone .home-screen-shell.home-layout-modern,
-html.web-phone .home-screen-shell.home-layout-classic,
-html.web-phone .home-screen-shell.home-layout-grid {
+html.web-mobile .home-screen-shell,
+html.web-mobile .home-shell,
+html.web-mobile .home-screen-shell.home-layout-modern,
+html.web-mobile .home-screen-shell.home-layout-classic,
+html.web-mobile .home-screen-shell.home-layout-grid {
   --home-content-start: 16px;
   --home-track-end: 16px;
   --home-continue-track-end: 16px;
@@ -1014,33 +985,33 @@ html.web-phone .home-screen-shell.home-layout-grid {
   --home-track-gap: 10px;
   --home-row-gap: 12px;
 }
-html.web-phone .home-main {
+html.web-mobile .home-main {
   margin-left: 0 !important;
   padding-left: 0 !important;
   width: 100% !important;
 }
-html.web-phone .hv-screen {
+html.web-mobile .hv-screen {
   margin-left: 0;
 }
 /* Space under scrolling screens for the floating tab bar. */
-html.web-phone.web-tabbar-visible .home-screen-shell,
-html.web-phone.web-tabbar-visible .home-main,
-html.web-phone.web-tabbar-visible .search-screen,
-html.web-phone.web-tabbar-visible .library-screen,
-html.web-phone.web-tabbar-visible .settings-screen,
-html.web-phone.web-tabbar-visible .settings-shell,
-html.web-phone.web-tabbar-visible .hv-screen,
-html.web-phone.web-tabbar-visible .discover-screen {
+html.web-mobile.web-tabbar-visible .home-screen-shell,
+html.web-mobile.web-tabbar-visible .home-main,
+html.web-mobile.web-tabbar-visible .search-screen,
+html.web-mobile.web-tabbar-visible .library-screen,
+html.web-mobile.web-tabbar-visible .settings-screen,
+html.web-mobile.web-tabbar-visible .settings-shell,
+html.web-mobile.web-tabbar-visible .hv-screen,
+html.web-mobile.web-tabbar-visible .discover-screen {
   padding-bottom: 92px !important;
 }
-html.web-phone .home-screen-shell.home-layout-modern {
+html.web-mobile .home-screen-shell.home-layout-modern {
   --modern-rows-viewport-height: 52%;
   --modern-rows-viewport-padding-bottom: 40vh;
 }
 
-/* Detail page on a phone: backdrop hero with the title and actions at its
+/* Detail page (mobile layout): backdrop hero with the title and actions at its
    bottom, then a single readable column (the NuvioMobile order). */
-html.web-phone .series-detail-shell {
+html.web-mobile .series-detail-shell {
   --detail-safe-x: 16px;
   --detail-episode-safe-x: 16px;
   --detail-action-gap: 12px;
@@ -1052,72 +1023,72 @@ html.web-phone .series-detail-shell {
   --detail-body-size: 14px;
   --detail-caption-size: 12px;
 }
-html.web-phone .detail-hero-section {
+html.web-mobile .detail-hero-section {
   min-height: 58vh;
   height: auto;
   padding: 0 16px 16px;
   justify-content: flex-end;
 }
-html.web-phone .series-detail-title {
+html.web-mobile .series-detail-title {
   font-size: var(--detail-title-size);
   line-height: 1.08;
   margin: 0 0 10px;
 }
-html.web-phone .series-detail-logo {
+html.web-mobile .series-detail-logo {
   max-width: 60%;
   max-height: 80px;
 }
-html.web-phone .series-detail-description,
-html.web-phone .detail-synopsis-preview {
+html.web-mobile .series-detail-description,
+html.web-mobile .detail-synopsis-preview {
   font-size: 14px;
   line-height: 22px;
 }
-html.web-phone .series-detail-actions {
+html.web-mobile .series-detail-actions {
   gap: 12px;
   flex-wrap: wrap;
 }
-html.web-phone .series-detail-actions .focusable,
-html.web-phone .series-detail-actions button {
+html.web-mobile .series-detail-actions .focusable,
+html.web-mobile .series-detail-actions button {
   min-height: 48px;
   padding: 10px 22px;
   font-size: 16px;
 }
-html.web-phone .series-detail-content,
-html.web-phone .movie-detail-content {
+html.web-mobile .series-detail-content,
+html.web-mobile .movie-detail-content {
   padding: 12px 16px 60px;
 }
 /* The back button sits over the hero's top-left; keep hero text clear of it. */
-html.web-back-visible.web-phone .detail-hero-section {
+html.web-back-visible.web-mobile .detail-hero-section {
   padding-top: 64px;
 }
 
-/* Streams on a phone: full-width list, chips row scrolls. */
-html.web-phone .stream-route-left {
+/* Streams (mobile layout): full-width list, chips row scrolls. */
+html.web-mobile .stream-route-left {
   padding: 64px 16px 0;
 }
-html.web-phone .stream-route-title {
+html.web-mobile .stream-route-title {
   font-size: 24px;
 }
-html.web-phone .stream-route-list {
+html.web-mobile .stream-route-list {
   padding: 10px 12px 40px;
 }
-html.web-phone .stream-route-card {
+html.web-mobile .stream-route-card {
   border-radius: 12px;
   padding: 14px;
 }
 
 /* Settings / search / library headers leave room for the back button. */
-html.web-compact .settings-shell,
-html.web-compact .settings-screen,
-html.web-phone .search-screen,
-html.web-phone .library-screen,
-html.web-phone .seeall-screen,
-html.web-phone .catalog-seeall-shell {
+html.web-mobile .settings-shell,
+html.web-mobile .settings-screen,
+html.web-mobile .search-screen,
+html.web-mobile .library-screen,
+html.web-mobile .seeall-screen,
+html.web-mobile .catalog-seeall-shell {
   padding-left: 16px !important;
   padding-right: 16px !important;
 }
 
-/* Player on a phone: bigger touch targets, no clock (kept in the layout so
+/* Player (mobile layout): bigger touch targets, no clock (kept in the layout so
    the bottom block stays at the bottom). */
 html.web-phone .player-controls-top {
   visibility: hidden;
@@ -1167,9 +1138,9 @@ html.web-phone .player-web-fullscreen {
   }
 }
 
-/* Settings on a phone: the TV's two-pane card becomes a section chip row
+/* Settings (mobile layout): the TV's two-pane card becomes a section chip row
    over a full-width content column. */
-html.web-compact .settings-workspace {
+html.web-mobile .settings-workspace {
   width: auto;
   height: auto;
   min-height: 100vh;
@@ -1182,24 +1153,24 @@ html.web-compact .settings-workspace {
   flex-direction: column;
   gap: 14px;
 }
-html.web-compact .settings-sidebar-frame {
+html.web-mobile .settings-sidebar-frame {
   flex: 0 0 auto;
   height: auto;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
 }
-html.web-compact .settings-sidebar-frame::-webkit-scrollbar {
+html.web-mobile .settings-sidebar-frame::-webkit-scrollbar {
   display: none;
 }
-html.web-compact .settings-sidebar {
+html.web-mobile .settings-sidebar {
   width: max-content;
   height: auto;
   flex-direction: row;
   gap: 8px;
   padding: 2px 4px;
 }
-html.web-compact .settings-nav-item {
+html.web-mobile .settings-nav-item {
   min-height: 42px;
   height: 42px;
   padding: 0 14px;
@@ -1207,37 +1178,37 @@ html.web-compact .settings-nav-item {
   font-size: 14px;
   white-space: nowrap;
 }
-html.web-compact .settings-nav-item > svg {
+html.web-mobile .settings-nav-item > svg {
   display: none;
 }
-html.web-compact .settings-nav-leading {
+html.web-mobile .settings-nav-leading {
   width: auto;
   gap: 8px;
   font-size: 14px;
 }
-html.web-compact .settings-nav-leading svg,
-html.web-compact .settings-nav-leading .material-icons {
+html.web-mobile .settings-nav-leading svg,
+html.web-mobile .settings-nav-leading .material-icons {
   width: 20px;
   height: 20px;
   font-size: 20px;
 }
-html.web-compact .settings-scroll-indicator {
+html.web-mobile .settings-scroll-indicator {
   display: none !important;
 }
-html.web-compact .settings-content-frame {
+html.web-mobile .settings-content-frame {
   height: auto;
   overflow: visible;
 }
-html.web-compact .settings-content {
+html.web-mobile .settings-content {
   width: 100%;
   height: auto;
   padding: 0;
   overflow: visible;
 }
-html.web-compact .settings-content-header {
+html.web-mobile .settings-content-header {
   padding: 4px 0 12px;
 }
-html.web-compact .settings-shell {
+html.web-mobile .settings-shell {
   --settings-title-size: 26px;
   --settings-section-title-size: 18px;
   --settings-row-title-size: 15px;
@@ -1246,119 +1217,119 @@ html.web-compact .settings-shell {
   --settings-row-padding-x: 16px;
 }
 
-/* Search on a phone: compact icon buttons and a full-width field. */
-html.web-phone .search-header {
+/* Search (mobile layout): compact icon buttons and a full-width field. */
+html.web-mobile .search-header {
   grid-template-columns: 44px 44px minmax(0, 1fr);
   gap: 10px;
   padding: 16px 16px 0;
   margin-bottom: 8px;
 }
-html.web-phone .search-header.no-discover {
+html.web-mobile .search-header.no-discover {
   grid-template-columns: 44px minmax(0, 1fr);
 }
-html.web-phone .search-header.no-voice {
+html.web-mobile .search-header.no-voice {
   grid-template-columns: 44px minmax(0, 1fr);
 }
-html.web-phone .search-header.no-discover.no-voice {
+html.web-mobile .search-header.no-discover.no-voice {
   grid-template-columns: minmax(0, 1fr);
 }
-html.web-phone .search-discover-btn,
-html.web-phone .search-voice-btn {
+html.web-mobile .search-discover-btn,
+html.web-mobile .search-voice-btn {
   width: 44px;
   height: 44px;
   min-width: 44px;
   border-radius: 14px;
 }
-html.web-phone .search-action-icon {
+html.web-mobile .search-action-icon {
   width: 22px;
   height: 22px;
   font-size: 22px;
 }
-html.web-phone .search-input-field {
+html.web-mobile .search-input-field {
   height: 44px;
   min-height: 44px;
   padding: 0 14px;
   border-radius: 14px;
   font-size: 16px;
 }
-html.web-phone .search-empty-state {
+html.web-mobile .search-empty-state {
   padding: 24px 16px;
 }
-html.web-phone .search-empty-state .material-icons,
-html.web-phone .search-empty-icon {
+html.web-mobile .search-empty-state .material-icons,
+html.web-mobile .search-empty-icon {
   font-size: 56px;
 }
-html.web-phone .search-empty-title {
+html.web-mobile .search-empty-title {
   font-size: 24px;
 }
-html.web-phone .search-empty-subtitle {
+html.web-mobile .search-empty-subtitle {
   font-size: 14px;
 }
 
 /* Detail actions: the circle buttons keep their icon. */
-html.web-phone .series-circle-btn {
+html.web-mobile .series-circle-btn {
   width: 48px;
   height: 48px;
   min-width: 48px;
   padding: 0;
 }
-html.web-phone .series-btn-svg {
+html.web-mobile .series-btn-svg {
   width: 22px;
   height: 22px;
 }
-html.web-phone .series-primary-btn {
+html.web-mobile .series-primary-btn {
   height: 48px;
   font-size: 16px;
   padding: 0 22px;
 }
 
-/* Settings content on a phone: TV sizes scaled to the mobile card. */
-html.web-compact .settings-content-frame,
-html.web-compact .settings-content,
-html.web-compact .settings-group-card,
-html.web-compact .settings-stack,
-html.web-compact .settings-content-header {
+/* Settings content (mobile layout): TV sizes scaled to the mobile card. */
+html.web-mobile .settings-content-frame,
+html.web-mobile .settings-content,
+html.web-mobile .settings-group-card,
+html.web-mobile .settings-stack,
+html.web-mobile .settings-content-header {
   width: 100%;
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
 }
-html.web-compact .settings-content {
+html.web-mobile .settings-content {
   gap: 14px;
 }
-html.web-compact .settings-title {
+html.web-mobile .settings-title {
   font-size: 26px;
   letter-spacing: -0.02em;
 }
-html.web-compact .settings-subtitle {
+html.web-mobile .settings-subtitle {
   margin-top: 4px;
   font-size: 14px;
 }
-html.web-compact .settings-group-card {
+html.web-mobile .settings-group-card {
   border-radius: 20px;
   padding: 10px;
 }
-html.web-compact .settings-group-heading {
+html.web-mobile .settings-group-heading {
   padding: 6px 8px 10px;
 }
-html.web-compact .settings-group-title {
+html.web-mobile .settings-group-title {
   font-size: 16px;
 }
-html.web-compact .settings-group-subtitle,
-html.web-compact .settings-row-subtitle,
-html.web-compact .settings-row-value {
+html.web-mobile .settings-group-subtitle,
+html.web-mobile .settings-row-subtitle,
+html.web-mobile .settings-row-value {
   font-size: 13px;
   line-height: 1.3;
   white-space: normal;
 }
-html.web-compact .settings-row-title {
+html.web-mobile .settings-row-title {
   font-size: 15px;
   line-height: 1.3;
 }
-html.web-compact .settings-action-row,
-html.web-compact .settings-toggle-row,
-html.web-compact .settings-information-row,
-html.web-compact .settings-row {
+html.web-mobile .settings-action-row,
+html.web-mobile .settings-toggle-row,
+html.web-mobile .settings-information-row,
+html.web-mobile .settings-row {
   min-height: 56px;
   padding: 10px 12px;
   gap: 12px;
@@ -1366,24 +1337,24 @@ html.web-compact .settings-row {
   min-width: 0;
   white-space: normal;
 }
-html.web-compact .settings-row-copy {
+html.web-mobile .settings-row-copy {
   min-width: 0;
 }
-html.web-compact .settings-row-leading-icon {
+html.web-mobile .settings-row-leading-icon {
   width: 36px;
   height: 36px;
   min-width: 36px;
   font-size: 22px;
   border-radius: 12px;
 }
-html.web-compact .settings-row-chevron,
-html.web-compact .settings-row-icon {
+html.web-mobile .settings-row-chevron,
+html.web-mobile .settings-row-icon {
   width: 24px;
   height: 24px;
 }
 
-/* Detail circle buttons must keep their icon on a phone. */
-html.web-platform.web-phone .series-detail-actions .series-circle-btn {
+/* Detail circle buttons must keep their icon (mobile layout). */
+html.web-mobile .series-detail-actions .series-circle-btn {
   width: 48px;
   height: 48px;
   min-width: 48px;
@@ -1392,109 +1363,109 @@ html.web-platform.web-phone .series-detail-actions .series-circle-btn {
   align-items: center;
   justify-content: center;
 }
-html.web-platform.web-phone .series-circle-btn .series-btn-svg {
+html.web-mobile .series-circle-btn .series-btn-svg {
   width: 22px;
   height: 22px;
   max-width: none;
 }
-html.web-platform.web-phone .series-detail-actions .series-primary-btn {
+html.web-mobile .series-detail-actions .series-primary-btn {
   height: 48px;
   padding: 0 22px;
   font-size: 16px;
 }
 
-/* Settings shell on a phone scrolls as one page. */
-html.web-compact #settings {
+/* Settings shell (mobile layout) scrolls as one page. */
+html.web-mobile #settings {
   overflow-x: hidden;
   overflow-y: auto;
 }
-html.web-compact .settings-shell {
+html.web-mobile .settings-shell {
   height: auto;
   min-height: 100%;
   overflow: visible;
 }
-html.web-compact .settings-workspace {
+html.web-mobile .settings-workspace {
   width: 100%;
   max-width: 100%;
   padding: 18px 0 100px;
 }
 
-/* Library on a phone: stacked header, full-width chips and pickers. */
-html.web-phone .library-page {
+/* Library (mobile layout): stacked header, full-width chips and pickers. */
+html.web-mobile .library-page {
   padding: 16px 16px 100px;
   min-height: 100vh;
 }
-html.web-phone .library-page-header {
+html.web-mobile .library-page-header {
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
   margin-bottom: 16px;
 }
-html.web-phone .library-page-title {
+html.web-mobile .library-page-title {
   font-size: 32px;
   letter-spacing: -0.5px;
 }
-html.web-phone .library-page-source {
+html.web-mobile .library-page-source {
   padding-top: 0;
   font-size: 12px;
   letter-spacing: 2px;
 }
-html.web-phone .library-view-mode-tabs,
-html.web-phone .library-source-tabs {
+html.web-mobile .library-view-mode-tabs,
+html.web-mobile .library-source-tabs {
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
 }
-html.web-phone .library-view-mode-tab,
-html.web-phone .library-source-tab {
+html.web-mobile .library-view-mode-tab,
+html.web-mobile .library-source-tab {
   min-height: 40px;
   padding: 0 16px;
   font-size: 15px;
   white-space: nowrap;
 }
-html.web-phone .library-picker-groups {
+html.web-mobile .library-picker-groups {
   gap: 8px;
   margin-bottom: 16px;
 }
-html.web-phone .library-picker-row {
+html.web-mobile .library-picker-row {
   gap: 8px;
   flex-wrap: wrap;
 }
-html.web-phone .library-picker {
+html.web-mobile .library-picker {
   flex: 1 1 140px;
   min-width: 140px;
 }
-html.web-phone .library-picker-button,
-html.web-phone .library-picker-trigger,
-html.web-phone .library-picker select {
+html.web-mobile .library-picker-button,
+html.web-mobile .library-picker-trigger,
+html.web-mobile .library-picker select {
   min-height: 40px;
   font-size: 14px;
   padding: 6px 12px;
 }
-html.web-phone .library-picker-label {
+html.web-mobile .library-picker-label {
   font-size: 11px;
 }
-html.web-phone .library-empty-state {
+html.web-mobile .library-empty-state {
   padding: 24px 0;
 }
-html.web-phone .library-empty-title {
+html.web-mobile .library-empty-title {
   font-size: 24px;
 }
-html.web-phone .library-empty-copy {
+html.web-mobile .library-empty-copy {
   font-size: 15px;
 }
-html.web-phone .library-loading-label {
+html.web-mobile .library-loading-label {
   font-size: 16px;
 }
 
 /* Settings section chips: the TV marquee label sized for 112 px pills. */
-html.web-compact .settings-nav-label-wrap {
+html.web-mobile .settings-nav-label-wrap {
   height: auto;
   max-height: none;
   line-height: 20px;
   overflow: visible;
 }
-html.web-compact .settings-nav-label {
+html.web-mobile .settings-nav-label {
   position: static;
   transform: none;
   font-size: 14px;
@@ -1503,53 +1474,53 @@ html.web-compact .settings-nav-label {
 }
 
 /* Search empty state copy. */
-html.web-phone .search-empty-state > * {
+html.web-mobile .search-empty-state > * {
   font-size: 15px;
   line-height: 1.3;
 }
-html.web-phone .search-empty-state > .search-empty-icon {
+html.web-mobile .search-empty-state > .search-empty-icon {
   font-size: 56px;
   line-height: 1;
 }
-html.web-phone .search-empty-state > :nth-child(2) {
+html.web-mobile .search-empty-state > :nth-child(2) {
   font-size: 24px;
   font-weight: 700;
   margin: 12px 0 6px;
 }
 
 /* Library pickers (Type / Sort / Watched). */
-html.web-phone .library-picker-anchor {
+html.web-mobile .library-picker-anchor {
   min-height: 44px;
   padding: 6px 12px;
   border-radius: 12px;
   gap: 8px;
 }
-html.web-phone .library-picker-title {
+html.web-mobile .library-picker-title {
   font-size: 11px;
   letter-spacing: 0.4px;
 }
-html.web-phone .library-picker-value {
+html.web-mobile .library-picker-value {
   font-size: 14px;
 }
-html.web-phone .library-picker-chevron,
-html.web-phone .library-picker-icon svg {
+html.web-mobile .library-picker-chevron,
+html.web-mobile .library-picker-icon svg {
   width: 18px;
   height: 18px;
 }
-html.web-phone .library-picker-menu,
-html.web-phone .library-picker-option {
+html.web-mobile .library-picker-menu,
+html.web-mobile .library-picker-option {
   font-size: 14px;
 }
 
-html.web-phone .library-picker-copy {
+html.web-mobile .library-picker-copy {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
   min-width: 0;
 }
-html.web-phone .library-picker-title,
-html.web-phone .library-picker-value {
+html.web-mobile .library-picker-title,
+html.web-mobile .library-picker-value {
   position: static;
   transform: none;
   line-height: 1.2;
@@ -1557,7 +1528,7 @@ html.web-phone .library-picker-value {
 
 /* Fill cards scroll inside a fixed-height pane on TV; compact layouts let the
    page scroll instead. */
-html.web-compact .settings-group-card-fill {
+html.web-mobile .settings-group-card-fill {
   flex: none;
   height: auto;
   min-height: 0;
@@ -1565,91 +1536,91 @@ html.web-compact .settings-group-card-fill {
 }
 
 /* Tracking (Trakt / SIMKL / MDBList) panel: one column on compact layouts. */
-html.web-compact .settings-trakt-panel {
+html.web-mobile .settings-trakt-panel {
   height: auto;
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
-html.web-compact .settings-trakt-hero {
+html.web-mobile .settings-trakt-hero {
   height: auto;
   align-items: flex-start;
   padding: 4px 4px 0;
 }
-html.web-compact .settings-trakt-logo {
+html.web-mobile .settings-trakt-logo {
   width: 48px;
   height: 48px;
 }
-html.web-compact .settings-trakt-title {
+html.web-mobile .settings-trakt-title {
   margin-top: 10px;
   font-size: 26px;
 }
-html.web-compact .settings-trakt-description,
-html.web-compact .settings-trakt-connected {
+html.web-mobile .settings-trakt-description,
+html.web-mobile .settings-trakt-connected {
   font-size: 14px;
   margin-top: 6px;
 }
-html.web-compact .settings-trakt-scroll-area {
+html.web-mobile .settings-trakt-scroll-area {
   overflow: visible;
   gap: 12px;
 }
-html.web-compact .settings-trakt-card {
+html.web-mobile .settings-trakt-card {
   height: auto;
   padding: 14px;
   border-radius: 16px;
 }
-html.web-compact .settings-trakt-card-title {
+html.web-mobile .settings-trakt-card-title {
   font-size: 17px;
 }
-html.web-compact .settings-trakt-body-copy,
-html.web-compact .settings-trakt-meta-copy,
-html.web-compact .settings-trakt-message,
-html.web-compact .settings-trakt-error,
-html.web-compact .settings-trakt-warning {
+html.web-mobile .settings-trakt-body-copy,
+html.web-mobile .settings-trakt-meta-copy,
+html.web-mobile .settings-trakt-message,
+html.web-mobile .settings-trakt-error,
+html.web-mobile .settings-trakt-warning {
   font-size: 14px;
   line-height: 1.35;
 }
-html.web-compact .settings-trakt-code {
+html.web-mobile .settings-trakt-code {
   font-size: 28px;
   letter-spacing: 4px;
 }
-html.web-compact .settings-trakt-qr {
+html.web-mobile .settings-trakt-qr {
   width: 160px;
   height: 160px;
 }
-html.web-compact .settings-trakt-options-stack .settings-row-title,
-html.web-compact .settings-tracking-account-card .settings-row-title {
+html.web-mobile .settings-trakt-options-stack .settings-row-title,
+html.web-mobile .settings-tracking-account-card .settings-row-title {
   font-size: 15px;
   line-height: 1.3;
   letter-spacing: 0;
 }
-html.web-compact .settings-trakt-options-stack .settings-row-subtitle,
-html.web-compact .settings-tracking-account-card .settings-row-subtitle {
+html.web-mobile .settings-trakt-options-stack .settings-row-subtitle,
+html.web-mobile .settings-tracking-account-card .settings-row-subtitle {
   font-size: 13px;
   line-height: 1.3;
   letter-spacing: 0;
 }
-html.web-compact .settings-trakt-options-stack .settings-row-value {
+html.web-mobile .settings-trakt-options-stack .settings-row-value {
   font-size: 13px;
   line-height: 1.3;
 }
-html.web-compact .settings-trakt-options-stack .settings-row-icon {
+html.web-mobile .settings-trakt-options-stack .settings-row-icon {
   width: 24px;
   height: 24px;
 }
-html.web-compact .settings-trakt-options-stack .settings-action-row {
+html.web-mobile .settings-trakt-options-stack .settings-action-row {
   min-height: 56px;
   padding: 10px 12px;
 }
-html.web-compact .settings-trakt-button,
-html.web-compact .settings-trakt-small-button {
+html.web-mobile .settings-trakt-button,
+html.web-mobile .settings-trakt-small-button {
   min-height: 40px;
   padding: 8px 16px;
   font-size: 14px;
 }
 
 /* Appearance: theme cards sized for a phone row. */
-html.web-compact .settings-theme-card {
+html.web-mobile .settings-theme-card {
   flex: 0 0 112px;
   width: 112px;
   height: 112px;
@@ -1658,195 +1629,195 @@ html.web-compact .settings-theme-card {
   padding: 12px 8px;
   font-size: 13px;
 }
-html.web-compact .settings-theme-swatch-wrap {
+html.web-mobile .settings-theme-swatch-wrap {
   width: 44px;
   height: 44px;
 }
-html.web-compact .settings-theme-swatch {
+html.web-mobile .settings-theme-swatch {
   width: 44px;
   height: 44px;
 }
-html.web-compact .settings-theme-row {
+html.web-mobile .settings-theme-row {
   gap: 8px;
 }
-html.web-compact .settings-horizontal-scroll-frame {
+html.web-mobile .settings-horizontal-scroll-frame {
   overflow-x: auto;
   scrollbar-width: none;
 }
 
 /* Add-ons / plugins pages (the TV "scan a QR code" layout). */
-html.web-compact .addons-route-content {
+html.web-mobile .addons-route-content {
   padding: 60px 16px 40px;
   width: 100%;
   margin: 0;
 }
-html.web-compact .addons-main,
-html.web-compact .addons-panel {
+html.web-mobile .addons-main,
+html.web-mobile .addons-panel {
   width: 100%;
   max-width: 100%;
 }
-html.web-compact .addons-title {
+html.web-mobile .addons-title {
   margin: 0 0 8px;
   font-size: 28px;
   line-height: 1.15;
 }
-html.web-compact .addons-lede,
-html.web-compact .addons-meta,
-html.web-compact .addons-subtitle,
-html.web-compact .addons-sync-status {
+html.web-mobile .addons-lede,
+html.web-mobile .addons-meta,
+html.web-mobile .addons-subtitle,
+html.web-mobile .addons-sync-status {
   font-size: 14px;
   line-height: 1.4;
   max-width: 100%;
 }
-html.web-compact .addons-hero-card {
+html.web-mobile .addons-hero-card {
   width: 100%;
   gap: 10px;
 }
-html.web-compact .addons-large-row {
+html.web-mobile .addons-large-row {
   min-height: 64px;
   padding: 12px 14px;
   gap: 12px;
   border-radius: 16px;
 }
-html.web-compact .addons-large-row-icon {
+html.web-mobile .addons-large-row-icon {
   width: 40px;
   height: 40px;
   min-width: 40px;
   font-size: 22px;
 }
-html.web-compact .addons-large-row-icon svg,
-html.web-compact .addons-large-row-tail svg {
+html.web-mobile .addons-large-row-icon svg,
+html.web-mobile .addons-large-row-tail svg {
   width: 24px;
   height: 24px;
 }
-html.web-compact .addons-large-row-copy {
+html.web-mobile .addons-large-row-copy {
   min-width: 0;
 }
-html.web-compact .addons-large-row-copy > *:first-child {
+html.web-mobile .addons-large-row-copy > *:first-child {
   font-size: 16px;
   line-height: 1.25;
 }
-html.web-compact .addons-large-row-copy > *:not(:first-child) {
+html.web-mobile .addons-large-row-copy > *:not(:first-child) {
   font-size: 13px;
   line-height: 1.35;
 }
-html.web-compact .addons-large-row-tail {
+html.web-mobile .addons-large-row-tail {
   width: auto;
   min-width: 0;
 }
-html.web-compact .addons-large-row-badge {
+html.web-mobile .addons-large-row-badge {
   font-size: 12px;
   padding: 4px 8px;
 }
-html.web-compact .addons-installed-card {
+html.web-mobile .addons-installed-card {
   padding: 14px;
   border-radius: 16px;
 }
-html.web-compact .addons-installed-copy,
-html.web-compact .addons-installed-description,
-html.web-compact .addons-installed-meta,
-html.web-compact .addons-installed-version {
+html.web-mobile .addons-installed-copy,
+html.web-mobile .addons-installed-description,
+html.web-mobile .addons-installed-meta,
+html.web-mobile .addons-installed-version {
   font-size: 13px;
 }
-html.web-compact .addons-installed-head {
+html.web-mobile .addons-installed-head {
   font-size: 16px;
 }
-html.web-compact .addons-action-btn,
-html.web-compact .addons-remove-btn,
-html.web-compact .addons-install-btn {
+html.web-mobile .addons-action-btn,
+html.web-mobile .addons-remove-btn,
+html.web-mobile .addons-install-btn {
   min-height: 40px;
   padding: 8px 14px;
   font-size: 14px;
 }
-html.web-compact .addons-install-input {
+html.web-mobile .addons-install-input {
   min-height: 44px;
   font-size: 15px;
 }
 
-/* Profile picker / Manage Profiles on a phone. */
-html.web-phone .profile-screen {
+/* Profile picker / Manage Profiles (mobile layout). */
+html.web-mobile .profile-screen {
   height: auto;
   min-height: 100vh;
   overflow-y: auto;
 }
-html.web-phone .profile-main-layer {
+html.web-mobile .profile-main-layer {
   width: 100%;
   height: auto;
   min-height: 100vh;
   padding: 56px 16px 48px;
 }
-html.web-phone .profile-brand-lockup {
+html.web-mobile .profile-brand-lockup {
   margin-bottom: 24px;
 }
-html.web-phone .profile-brand-lockup .profile-logo,
-html.web-phone .profile-brand-lockup .member-brand-logo {
+html.web-mobile .profile-brand-lockup .profile-logo,
+html.web-mobile .profile-brand-lockup .member-brand-logo {
   width: 160px;
   height: auto;
   max-height: 52px;
 }
-html.web-phone .profile-brand-lockup .member-brand-suffix {
+html.web-mobile .profile-brand-lockup .member-brand-suffix {
   font-size: 22px;
   margin-left: 8px;
   transform: none;
 }
-html.web-phone .profile-title {
+html.web-mobile .profile-title {
   width: 100%;
   font-size: 28px;
   line-height: 1.15;
 }
-html.web-phone .profile-subtitle {
+html.web-mobile .profile-subtitle {
   width: 100%;
   margin-top: 8px;
   font-size: 15px;
 }
-html.web-phone .profile-grid {
+html.web-mobile .profile-grid {
   width: 100%;
   margin-top: 20px;
   gap: 16px;
   flex-wrap: wrap;
   justify-content: center;
 }
-html.web-phone .profile-card {
+html.web-mobile .profile-card {
   width: 128px;
   height: auto;
 }
-html.web-phone .profile-hint {
+html.web-mobile .profile-hint {
   width: 100%;
   margin-top: 16px;
 }
 
-/* Search results on a phone: TV-sized rows scaled to poster cards. */
-html.web-phone .search-results-title {
+/* Search results (mobile layout): TV-sized rows scaled to poster cards. */
+html.web-mobile .search-results-title {
   padding: 0 16px;
   font-size: 20px;
   line-height: 1.2;
 }
-html.web-phone .search-results-subtitle {
+html.web-mobile .search-results-subtitle {
   padding: 0 16px;
   font-size: 13px;
 }
-html.web-phone .search-results-track {
+html.web-mobile .search-results-track {
   gap: 10px;
   padding: 4px 16px 10px;
 }
-html.web-phone .search-result-card,
-html.web-phone .search-seeall-card {
+html.web-mobile .search-result-card,
+html.web-mobile .search-seeall-card {
   flex: 0 0 118px;
   width: 118px;
   scroll-margin-inline: 16px;
   --home-poster-radius: 12px;
 }
-html.web-phone .search-result-poster-wrap {
+html.web-mobile .search-result-poster-wrap {
   height: 177px;
 }
-html.web-phone .search-result-name {
+html.web-mobile .search-result-name {
   margin-top: 6px;
   font-size: 14px;
 }
-html.web-phone .search-result-date {
+html.web-mobile .search-result-date {
   font-size: 12px;
 }
-html.web-phone .search-results-row {
+html.web-mobile .search-results-row {
   margin-bottom: 12px;
 }
 
@@ -1884,26 +1855,26 @@ html.web-phone .search-results-row {
   }
 }
 
-/* Home cards on a phone: card text sized for 118/236 px cards. */
-html.web-phone .home-continue-title {
+/* Home cards (mobile layout): card text sized for 118/236 px cards. */
+html.web-mobile .home-continue-title {
   font-size: 14px;
   line-height: 1.2;
 }
-html.web-phone .home-continue-badge {
+html.web-mobile .home-continue-badge {
   font-size: 11px;
   padding: 3px 8px;
 }
-html.web-phone .home-continue-subtitle,
-html.web-phone .home-continue-episode {
+html.web-mobile .home-continue-subtitle,
+html.web-mobile .home-continue-episode {
   font-size: 12px;
 }
-html.web-phone .home-card-title,
-html.web-phone .home-poster-title {
+html.web-mobile .home-card-title,
+html.web-mobile .home-poster-title {
   font-size: 13px;
 }
 
-/* Nuvio account sign-in (TV-login code + QR) on a phone: one scrolling column. */
-html.web-phone .qr-layout {
+/* Nuvio account sign-in (TV-login code + QR) (mobile layout): one scrolling column. */
+html.web-mobile .qr-layout {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -1913,98 +1884,98 @@ html.web-phone .qr-layout {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
-html.web-phone .qr-server-menu-trigger {
+html.web-mobile .qr-server-menu-trigger {
   width: 40px;
   height: 40px;
   font-size: 20px;
   top: 12px;
   left: 12px;
 }
-html.web-phone .qr-left-panel {
+html.web-mobile .qr-left-panel {
   width: 100%;
   align-items: center;
   text-align: center;
 }
-html.web-phone .qr-brand-lockup {
+html.web-mobile .qr-brand-lockup {
   margin: 36px 0 12px;
 }
-html.web-phone .qr-logo {
+html.web-mobile .qr-logo {
   width: 150px;
   max-width: 60%;
   height: auto;
 }
-html.web-phone .qr-copy-block {
+html.web-mobile .qr-copy-block {
   max-width: 100%;
 }
-html.web-phone .qr-title {
+html.web-mobile .qr-title {
   font-size: 24px;
   line-height: 1.15;
 }
-html.web-phone .qr-description {
+html.web-mobile .qr-description {
   margin-top: 8px;
   font-size: 14px;
   line-height: 1.4;
 }
-html.web-phone .qr-card-panel {
+html.web-mobile .qr-card-panel {
   width: 100%;
 }
-html.web-phone .qr-card {
+html.web-mobile .qr-card {
   width: 100%;
   height: auto;
   min-height: 0;
   padding: 20px 16px 16px;
   gap: 10px;
 }
-html.web-phone .qr-card-title {
+html.web-mobile .qr-card-title {
   font-size: 20px;
   line-height: 1.25;
 }
-html.web-phone .qr-card-subtitle,
-html.web-phone .qr-login-instruction,
-html.web-phone .qr-manual-text,
-html.web-phone .qr-expiry,
-html.web-phone .qr-status,
-html.web-phone .qr-status-text {
+html.web-mobile .qr-card-subtitle,
+html.web-mobile .qr-login-instruction,
+html.web-mobile .qr-manual-text,
+html.web-mobile .qr-expiry,
+html.web-mobile .qr-status,
+html.web-mobile .qr-status-text {
   font-size: 13px;
   line-height: 1.4;
 }
-html.web-phone .qr-code-frame {
+html.web-mobile .qr-code-frame {
   width: 200px;
   height: 200px;
   padding: 10px;
   border-radius: 14px;
 }
-html.web-phone .qr-code-frame canvas,
-html.web-phone .qr-code-frame img {
+html.web-mobile .qr-code-frame canvas,
+html.web-mobile .qr-code-frame img {
   width: 100%;
   height: 100%;
 }
-html.web-phone .qr-code-text {
+html.web-mobile .qr-code-text {
   font-size: 18px;
   letter-spacing: 3px;
 }
-html.web-phone .qr-actions {
+html.web-mobile .qr-actions {
   margin-top: 12px;
   gap: 10px;
   flex-wrap: wrap;
   padding-top: 8px;
 }
-html.web-phone .qr-action-btn,
-html.web-phone .qr-open-link {
+html.web-mobile .qr-action-btn,
+html.web-mobile .qr-open-link {
   height: 44px;
   padding: 0 18px;
   font-size: 15px;
   line-height: 44px;
 }
-html.web-phone .qr-auth-input {
+html.web-mobile .qr-auth-input {
   height: 44px;
   font-size: 16px;
 }
-html.web-phone .qr-connected-stats,
-html.web-phone .qr-connected-identity,
-html.web-phone .qr-connected-email,
-html.web-phone .qr-connected-user-id,
-html.web-phone .qr-connected-stat {
+html.web-mobile .qr-connected-stats,
+html.web-mobile .qr-connected-identity,
+html.web-mobile .qr-connected-email,
+html.web-mobile .qr-connected-user-id,
+html.web-mobile .qr-connected-stat {
   font-size: 14px;
 }
 /* Landscape phone: brand and copy beside the card. */
@@ -2036,42 +2007,42 @@ html.web-phone .qr-connected-stat {
   }
 }
 
-/* Sign-in card on a computer: sized to its content, scrolls when the window is short. */
-html.web-platform:not(.web-phone) .qr-card {
+/* Sign-in card on wide screens: sized to its content, scrolls when the window is short. */
+html.web-mobile.web-wide .qr-card {
   height: auto;
   max-height: calc(100vh - 56px);
   overflow-y: auto;
   padding: 28px 28px 24px;
   gap: 8px;
 }
-html.web-platform:not(.web-phone) .qr-code-frame {
+html.web-mobile.web-wide .qr-code-frame {
   width: 240px;
   height: 240px;
   padding: 12px;
 }
-html.web-platform:not(.web-phone) .qr-card-title {
+html.web-mobile.web-wide .qr-card-title {
   font-size: 28px;
 }
-html.web-platform:not(.web-phone) .qr-card-subtitle,
-html.web-platform:not(.web-phone) .qr-login-instruction,
-html.web-platform:not(.web-phone) .qr-manual-text,
-html.web-platform:not(.web-phone) .qr-expiry {
+html.web-mobile.web-wide .qr-card-subtitle,
+html.web-mobile.web-wide .qr-login-instruction,
+html.web-mobile.web-wide .qr-manual-text,
+html.web-mobile.web-wide .qr-expiry {
   font-size: 15px;
 }
-html.web-platform:not(.web-phone) .qr-code-text {
+html.web-mobile.web-wide .qr-code-text {
   font-size: 20px;
 }
-html.web-platform:not(.web-phone) .qr-action-btn,
-html.web-platform:not(.web-phone) .qr-open-link {
+html.web-mobile.web-wide .qr-action-btn,
+html.web-mobile.web-wide .qr-open-link {
   height: 48px;
   font-size: 16px;
   line-height: 48px;
   padding: 0 22px;
 }
-html.web-platform:not(.web-phone) .qr-title {
+html.web-mobile.web-wide .qr-title {
   font-size: 36px;
 }
-html.web-platform:not(.web-phone) .qr-description {
+html.web-mobile.web-wide .qr-description {
   font-size: 18px;
 }
 
@@ -2467,10 +2438,10 @@ html.web-phone #player .player-aspect-toast {
 }
 
 /* ---------------------------------------------------------------------------
-   Screens scroll natively on phones (the TV scrolls by focus inside fixed
+   Screens scroll natively (the TV scrolls by focus inside fixed
    100vh shells). The screen element is the scroll container.
    ------------------------------------------------------------------------- */
-html.web-phone #app > .screen {
+html.web-mobile #app > .screen {
   height: 100vh;
   height: 100dvh;
   overflow-y: auto;
@@ -2481,44 +2452,44 @@ html.web-phone #app > .screen {
 html.web-phone #app > #player.screen {
   overflow: hidden;
 }
-html.web-phone .series-detail-shell,
-html.web-phone .stream-route-shell,
-html.web-phone .library-shell,
-html.web-phone .library-main,
-html.web-phone .search-screen-shell,
-html.web-phone .search-content,
-html.web-phone .home-shell,
-html.web-phone .home-main,
-html.web-phone .settings-shell,
-html.web-phone .addons-shell,
-html.web-phone .profile-screen {
+html.web-mobile .series-detail-shell,
+html.web-mobile .stream-route-shell,
+html.web-mobile .library-shell,
+html.web-mobile .library-main,
+html.web-mobile .search-screen-shell,
+html.web-mobile .search-content,
+html.web-mobile .home-shell,
+html.web-mobile .home-main,
+html.web-mobile .settings-shell,
+html.web-mobile .addons-shell,
+html.web-mobile .profile-screen {
   height: auto;
   min-height: 100vh;
   overflow: visible;
 }
-html.web-phone .series-detail-content,
-html.web-phone .movie-detail-content {
+html.web-mobile .series-detail-content,
+html.web-mobile .movie-detail-content {
   height: auto;
   overflow: visible;
 }
 
 /* ---------------------------------------------------------------------------
-   Title page on a phone (NuvioMobile): backdrop band with a fade into the
+   Title page (NuvioMobile): backdrop band with a fade into the
    page, logo / title and genres centred at its bottom, a full-width Play pill
    with the circle actions, then meta, overview, cast and episodes.
    ------------------------------------------------------------------------- */
-html.web-phone .series-detail-shell {
+html.web-mobile .series-detail-shell {
   --phone-hero-height: min(62vh, 520px);
   background: var(--bg-color, #0d0d0d);
 }
-html.web-phone .series-detail-backdrop,
-html.web-phone .detail-trailer-layer,
-html.web-phone .series-detail-vignette {
+html.web-mobile .series-detail-backdrop,
+html.web-mobile .detail-trailer-layer,
+html.web-mobile .series-detail-vignette {
   bottom: auto;
   inset: 0 0 auto 0;
   height: var(--phone-hero-height);
 }
-html.web-phone .series-detail-vignette {
+html.web-mobile .series-detail-vignette {
   background: linear-gradient(
     180deg,
     rgba(13, 13, 13, 0) 0%,
@@ -2530,31 +2501,31 @@ html.web-phone .series-detail-vignette {
     var(--bg-color, #0d0d0d) 100%
   );
 }
-html.web-phone .detail-bottom-shadow {
+html.web-mobile .detail-bottom-shadow {
   display: none;
 }
-html.web-phone .series-detail-content,
-html.web-phone .movie-detail-content {
+html.web-mobile .series-detail-content,
+html.web-mobile .movie-detail-content {
   height: auto;
   overflow: visible;
   padding: 0 16px 110px;
 }
-html.web-phone .series-detail-content > div {
+html.web-mobile .series-detail-content > div {
   width: 100%;
 }
-html.web-phone .detail-hero-section {
+html.web-mobile .detail-hero-section {
   min-height: var(--phone-hero-height);
   height: auto;
   padding: 0 0 6px;
   align-items: center;
   text-align: center;
 }
-html.web-phone .detail-hero-brand {
+html.web-mobile .detail-hero-brand {
   min-height: 0;
   width: 100%;
   align-items: center;
 }
-html.web-phone .series-detail-title {
+html.web-mobile .series-detail-title {
   width: 100%;
   margin: 0 0 6px;
   font-size: 30px;
@@ -2562,15 +2533,15 @@ html.web-phone .series-detail-title {
   font-weight: 800;
   text-align: center;
 }
-html.web-phone .series-detail-logo {
+html.web-mobile .series-detail-logo {
   max-width: 60%;
   max-height: 80px;
   margin: 0 auto 6px;
 }
-html.web-phone .detail-trailer-hint {
+html.web-mobile .detail-trailer-hint {
   display: none;
 }
-html.web-phone .detail-hero-body {
+html.web-mobile .detail-hero-body {
   width: 100%;
   max-height: none;
   overflow: visible;
@@ -2578,13 +2549,13 @@ html.web-phone .detail-hero-body {
   flex-direction: column;
   text-align: left;
 }
-html.web-phone .detail-hero-body .detail-meta-stack {
+html.web-mobile .detail-hero-body .detail-meta-stack {
   order: 0;
   width: 100%;
   align-items: center;
   gap: 4px;
 }
-html.web-phone .detail-hero-body .series-detail-actions {
+html.web-mobile .detail-hero-body .series-detail-actions {
   order: 1;
   width: 100%;
   max-width: 420px;
@@ -2592,20 +2563,20 @@ html.web-phone .detail-hero-body .series-detail-actions {
   gap: 12px;
   justify-content: center;
 }
-html.web-phone .detail-hero-body .series-detail-description {
+html.web-mobile .detail-hero-body .series-detail-description {
   order: 2;
 }
-html.web-phone .detail-meta-row {
+html.web-mobile .detail-meta-row {
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
   font-size: 14px;
   color: #969ca3;
 }
-html.web-phone .detail-meta-row.secondary {
+html.web-mobile .detail-meta-row.secondary {
   font-size: 13px;
 }
-html.web-phone .series-detail-actions .series-primary-btn {
+html.web-mobile .series-detail-actions .series-primary-btn {
   flex: 1 1 auto;
   justify-content: center;
   height: 52px;
@@ -2613,162 +2584,162 @@ html.web-phone .series-detail-actions .series-primary-btn {
   font-size: 16px;
   font-weight: 700;
 }
-html.web-phone .series-detail-actions .series-circle-btn {
+html.web-mobile .series-detail-actions .series-circle-btn {
   width: 52px;
   height: 52px;
   min-width: 52px;
 }
-html.web-phone .series-detail-description,
-html.web-phone .detail-synopsis-preview {
+html.web-mobile .series-detail-description,
+html.web-mobile .detail-synopsis-preview {
   font-size: 14px;
   line-height: 22px;
   max-width: none;
 }
-html.web-phone .series-insight-section,
-html.web-phone .series-detail-support,
-html.web-phone .series-seasons-section,
-html.web-phone .series-episodes-section,
-html.web-phone .detail-section {
+html.web-mobile .series-insight-section,
+html.web-mobile .series-detail-support,
+html.web-mobile .series-seasons-section,
+html.web-mobile .series-episodes-section,
+html.web-mobile .detail-section {
   width: 100%;
   padding: 14px 0 0;
 }
-html.web-phone .series-insight-empty {
+html.web-mobile .series-insight-empty {
   font-size: 15px;
   color: #969ca3;
 }
-html.web-phone .series-insight-title,
-html.web-phone .series-section-title,
-html.web-phone .detail-section-title,
-html.web-phone .series-seasons-title,
-html.web-phone .series-episodes-title {
+html.web-mobile .series-insight-title,
+html.web-mobile .series-section-title,
+html.web-mobile .detail-section-title,
+html.web-mobile .series-seasons-title,
+html.web-mobile .series-episodes-title {
   font-size: 20px;
   font-weight: 600;
   margin-bottom: 10px;
 }
-html.web-phone .series-cast-row,
-html.web-phone .series-insight-row,
-html.web-phone .series-episode-row,
-html.web-phone .series-episode-track,
-html.web-phone .series-season-row {
+html.web-mobile .series-cast-row,
+html.web-mobile .series-insight-row,
+html.web-mobile .series-episode-row,
+html.web-mobile .series-episode-track,
+html.web-mobile .series-season-row {
   display: flex;
   gap: 12px;
   overflow-x: auto;
   scrollbar-width: none;
   padding-bottom: 4px;
 }
-html.web-phone .series-cast-card,
-html.web-phone .series-insight-card {
+html.web-mobile .series-cast-card,
+html.web-mobile .series-insight-card {
   width: 92px;
   min-width: 92px;
 }
-html.web-phone .series-cast-avatar,
-html.web-phone .series-insight-avatar {
+html.web-mobile .series-cast-avatar,
+html.web-mobile .series-insight-avatar {
   width: 80px;
   height: 80px;
 }
-html.web-phone .series-cast-name,
-html.web-phone .series-insight-name {
+html.web-mobile .series-cast-name,
+html.web-mobile .series-insight-name {
   font-size: 14px;
 }
-html.web-phone .series-cast-role,
-html.web-phone .series-insight-role {
+html.web-mobile .series-cast-role,
+html.web-mobile .series-insight-role {
   font-size: 12px;
 }
-html.web-phone .series-episode-card {
+html.web-mobile .series-episode-card {
   width: 296px;
   min-width: 296px;
   --episode-card-width: 296px;
   --episode-card-height: 184px;
 }
-html.web-phone .series-season-chip,
-html.web-phone .series-season-btn {
+html.web-mobile .series-season-chip,
+html.web-mobile .series-season-btn {
   min-height: 40px;
   padding: 0 16px;
   font-size: 14px;
   border-radius: 12px;
 }
-html.web-phone .series-season-poster {
+html.web-mobile .series-season-poster {
   width: 100px;
   height: 150px;
   border-radius: 8px;
 }
-html.web-phone .series-episode-title {
+html.web-mobile .series-episode-title {
   font-size: 14px;
 }
-html.web-phone .series-episode-overview,
-html.web-phone .series-episode-meta {
+html.web-mobile .series-episode-overview,
+html.web-mobile .series-episode-meta {
   font-size: 11px;
 }
 
-/* Sources page on a phone: header block, chip row, grouped list; the page
+/* Sources page (mobile layout): header block, chip row, grouped list; the page
    scrolls as one. */
-html.web-phone .stream-route-shell {
+html.web-mobile .stream-route-shell {
   height: auto;
   min-height: 100vh;
   overflow: visible;
 }
-html.web-phone .stream-route-content,
-html.web-phone .stream-route-right,
-html.web-phone .stream-route-panel-shell,
-html.web-phone .stream-route-panel,
-html.web-phone .stream-route-list {
+html.web-mobile .stream-route-content,
+html.web-mobile .stream-route-right,
+html.web-mobile .stream-route-panel-shell,
+html.web-mobile .stream-route-panel,
+html.web-mobile .stream-route-list {
   height: auto;
   max-height: none;
   overflow: visible;
 }
-html.web-phone .stream-route-left {
+html.web-mobile .stream-route-left {
   min-height: 0;
   padding: 64px 16px 8px;
 }
-html.web-phone .stream-route-left-inner {
+html.web-mobile .stream-route-left-inner {
   width: 100%;
   text-align: left;
 }
-html.web-phone .stream-route-title {
+html.web-mobile .stream-route-title {
   font-size: 26px;
   line-height: 1.15;
   font-weight: 800;
 }
-html.web-phone .stream-route-meta {
+html.web-mobile .stream-route-meta {
   font-size: 14px;
   color: #969ca3;
 }
-html.web-phone .stream-route-panel-shell {
+html.web-mobile .stream-route-panel-shell {
   margin: 0;
   border-radius: 24px 24px 0 0;
 }
-html.web-phone .stream-route-chip {
+html.web-mobile .stream-route-chip {
   height: 36px;
   min-height: 36px;
   padding: 0 14px;
   border-radius: 16px;
   font-size: 14px;
 }
-html.web-phone .stream-route-list {
+html.web-mobile .stream-route-list {
   padding: 10px 12px 110px;
 }
-html.web-phone .stream-route-card-row {
+html.web-mobile .stream-route-card-row {
   margin-bottom: 10px;
 }
-html.web-phone .stream-route-card {
+html.web-mobile .stream-route-card {
   min-height: 68px;
   border-radius: 12px;
   padding: 14px;
   background: rgba(255, 255, 255, 0.05);
 }
-html.web-phone .stream-route-card-heading {
+html.web-mobile .stream-route-card-heading {
   font-size: 14px;
   line-height: 20px;
   font-weight: 700;
 }
-html.web-phone .stream-route-card-line {
+html.web-mobile .stream-route-card-line {
   font-size: 12px;
   line-height: 18px;
   color: #969ca3;
   white-space: normal;
 }
-html.web-phone .stream-route-group-title,
-html.web-phone .stream-route-addon-heading {
+html.web-mobile .stream-route-group-title,
+html.web-mobile .stream-route-addon-heading {
   font-size: 14px;
   font-weight: 700;
 }
@@ -2787,24 +2758,24 @@ html.web-phone #player .player-dialog-step {
   min-height: 36px;
 }
 
-/* Home card text on phones (TV rules are more specific than the generic ones). */
-html.web-phone .home-screen-shell .home-continue-card .home-continue-title,
-html.web-phone .home-shell .home-continue-card .home-continue-title {
+/* Home card text (TV rules are more specific than the generic ones). */
+html.web-mobile .home-screen-shell .home-continue-card .home-continue-title,
+html.web-mobile .home-shell .home-continue-card .home-continue-title {
   font-size: 14px !important;
   line-height: 1.2 !important;
 }
-html.web-phone .home-screen-shell .home-continue-card .home-continue-badge,
-html.web-phone .home-shell .home-continue-card .home-continue-badge {
+html.web-mobile .home-screen-shell .home-continue-card .home-continue-badge,
+html.web-mobile .home-shell .home-continue-card .home-continue-badge {
   font-size: 11px !important;
   padding: 3px 8px !important;
 }
-html.web-phone .home-screen-shell .home-continue-card .home-continue-subtitle,
-html.web-phone .home-screen-shell .home-continue-card .home-continue-episode {
+html.web-mobile .home-screen-shell .home-continue-card .home-continue-subtitle,
+html.web-mobile .home-screen-shell .home-continue-card .home-continue-episode {
   font-size: 12px !important;
 }
 
-/* Episode cards on phones: 296 × 184 horizontal cards (TV rules are more specific). */
-html.web-phone .series-detail-shell .series-episode-card {
+/* Episode cards: 296 × 184 horizontal cards (TV rules are more specific). */
+html.web-mobile .series-detail-shell .series-episode-card {
   width: 296px !important;
   min-width: 296px !important;
   max-width: 296px !important;
@@ -2812,21 +2783,21 @@ html.web-phone .series-detail-shell .series-episode-card {
   min-height: 0 !important;
   border-radius: 12px !important;
 }
-html.web-phone .series-detail-shell .series-episode-thumb,
-html.web-phone .series-detail-shell .series-episode-image,
-html.web-phone .series-detail-shell .series-episode-overlay {
+html.web-mobile .series-detail-shell .series-episode-thumb,
+html.web-mobile .series-detail-shell .series-episode-image,
+html.web-mobile .series-detail-shell .series-episode-overlay {
   height: 184px !important;
 }
-html.web-phone .series-detail-shell .series-episode-track {
+html.web-mobile .series-detail-shell .series-episode-track {
   height: auto !important;
   gap: 12px;
 }
-html.web-phone .series-detail-shell .series-episode-copy {
+html.web-mobile .series-detail-shell .series-episode-copy {
   height: auto !important;
   padding: 10px 12px !important;
   gap: 4px;
 }
-html.web-phone .series-detail-shell .series-episode-badge {
+html.web-mobile .series-detail-shell .series-episode-badge {
   height: auto !important;
   padding: 2px 6px !important;
   border-radius: 5px !important;
@@ -2834,12 +2805,12 @@ html.web-phone .series-detail-shell .series-episode-badge {
   line-height: 1.4 !important;
   width: auto !important;
 }
-html.web-phone .series-detail-shell .series-episode-title {
+html.web-mobile .series-detail-shell .series-episode-title {
   font-size: 14px !important;
   line-height: 1.25 !important;
   height: auto !important;
 }
-html.web-phone .series-detail-shell .series-episode-overview {
+html.web-mobile .series-detail-shell .series-episode-overview {
   font-size: 11px !important;
   line-height: 1.3 !important;
   height: auto !important;
@@ -2848,14 +2819,641 @@ html.web-phone .series-detail-shell .series-episode-overview {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-html.web-phone .series-detail-shell .series-episode-meta {
+html.web-mobile .series-detail-shell .series-episode-meta {
   font-size: 10px !important;
   height: auto !important;
 }
-html.web-phone .series-detail-shell .series-episode-status {
+html.web-mobile .series-detail-shell .series-episode-status {
   width: 32px !important;
   height: 32px !important;
 }
-html.web-phone .series-detail-shell .series-season-row {
+html.web-mobile .series-detail-shell .series-season-row {
   gap: 8px;
+}
+
+/* ---------------------------------------------------------------------------
+   Wide screens keep the mobile layout and scale it up. `html.web-wide` is any
+   non-phone viewport (tablets, laptops, desktops); `html.web-desktop` adds the
+   largest tokens above 1100 px. Reading columns (settings, sources, sign-in)
+   are centred at --web-column-max, poster pages at --web-page-max.
+   ------------------------------------------------------------------------- */
+html.web-wide {
+  --tv-safe-gutter: 24px;
+  --tv-safe-gutter-wide: 28px;
+  --tv-card-radius: 14px;
+  --tv-card-gap: 14px;
+  --tv-button-height: 48px;
+  --tv-button-padding-x: 20px;
+  --tv-control-size: 50px;
+  --tv-control-icon-size: 24px;
+  --tv-caption-text: 13px;
+  --tv-secondary-text: 15px;
+  --tv-body-text: 16px;
+  --tv-subtitle-text: 20px;
+  --tv-title-text: 32px;
+  --web-gutter: 24px;
+  --web-column-max: 820px;
+  --web-page-max: 1240px;
+}
+html.web-desktop {
+  --tv-safe-gutter: 32px;
+  --tv-safe-gutter-wide: 40px;
+  --tv-button-height: 50px;
+  --tv-control-size: 54px;
+  --tv-body-text: 17px;
+  --tv-subtitle-text: 22px;
+  --tv-title-text: 36px;
+  --web-gutter: 40px;
+  --web-page-max: 1400px;
+}
+
+/* Home: wider posters, hero copy over the left part of the backdrop. */
+html.web-wide .home-screen-shell,
+html.web-wide .home-shell,
+html.web-wide .home-screen-shell.home-layout-modern,
+html.web-wide .home-screen-shell.home-layout-classic,
+html.web-wide .home-screen-shell.home-layout-grid {
+  --home-content-start: var(--web-gutter);
+  --home-track-end: var(--web-gutter);
+  --home-continue-track-end: var(--web-gutter);
+  --modern-track-peek-extension: var(--web-gutter);
+  --home-poster-width: 150px;
+  --home-poster-radius: 12px;
+  --home-continue-width: 300px;
+  --home-continue-height: 170px;
+  --home-track-gap: 14px;
+  --home-row-gap: 18px;
+  --modern-hero-copy-top-safe: 24px;
+  --modern-hero-copy-right: var(--web-gutter);
+  --modern-hero-copy-max-width: 62%;
+  --modern-hero-logo-max-width: 300px;
+  --modern-hero-logo-max-height: 120px;
+  --modern-hero-title-size: 36px;
+  --modern-hero-title-line-height: 42px;
+  --modern-hero-copy-gap: 10px;
+  --modern-hero-meta-size: 15px;
+  --modern-hero-secondary-size: 15px;
+  --modern-hero-description-size: 16px;
+  --modern-hero-description-line-height: 24px;
+  --modern-rows-viewport-height: 50%;
+  --modern-rows-viewport-padding-bottom: 50vh;
+  --modern-rows-page-height: 54vh;
+}
+html.web-desktop .home-screen-shell,
+html.web-desktop .home-shell,
+html.web-desktop .home-screen-shell.home-layout-modern,
+html.web-desktop .home-screen-shell.home-layout-classic,
+html.web-desktop .home-screen-shell.home-layout-grid {
+  --home-poster-width: 170px;
+  --home-continue-width: 340px;
+  --home-continue-height: 192px;
+  --home-row-gap: 22px;
+  --modern-hero-copy-max-width: 52%;
+  --modern-hero-logo-max-width: 360px;
+  --modern-hero-logo-max-height: 150px;
+  --modern-hero-title-size: 44px;
+  --modern-hero-title-line-height: 50px;
+  --modern-hero-description-size: 17px;
+  --modern-hero-description-line-height: 26px;
+}
+html.web-wide .home-screen-shell .home-row-title,
+html.web-wide .home-screen-shell.home-layout-modern .home-row-title {
+  font-size: 20px;
+}
+html.web-desktop .home-screen-shell .home-row-title,
+html.web-desktop .home-screen-shell.home-layout-modern .home-row-title {
+  font-size: 22px;
+}
+html.web-wide .home-card-title,
+html.web-wide .home-poster-title {
+  font-size: 14px;
+}
+html.web-wide .home-screen-shell .home-continue-card .home-continue-title,
+html.web-wide .home-shell .home-continue-card .home-continue-title {
+  font-size: 15px !important;
+}
+html.web-wide .home-screen-shell .home-continue-card .home-continue-subtitle,
+html.web-wide .home-screen-shell .home-continue-card .home-continue-episode {
+  font-size: 13px !important;
+}
+html.web-wide .home-screen-shell.home-layout-modern .home-hero-description {
+  -webkit-line-clamp: 4;
+}
+html.web-wide .home-modern-hero-meta-line {
+  font-size: 15px;
+}
+
+/* Title page: taller hero, bigger title, content column centred. */
+html.web-wide .series-detail-shell {
+  --phone-hero-height: min(66vh, 620px);
+  --detail-title-size: 40px;
+  --detail-section-title-size: 22px;
+  --detail-body-size: 16px;
+  --detail-caption-size: 13px;
+}
+html.web-desktop .series-detail-shell {
+  --phone-hero-height: min(70vh, 700px);
+  --detail-title-size: 48px;
+}
+html.web-wide .series-detail-content,
+html.web-wide .movie-detail-content {
+  width: 100%;
+  max-width: var(--web-page-max);
+  margin: 0 auto;
+  padding: 0 var(--web-gutter) 120px;
+}
+html.web-wide .series-detail-title {
+  font-size: var(--detail-title-size);
+  margin-bottom: 8px;
+}
+html.web-wide .series-detail-logo {
+  max-width: min(360px, 50%);
+  max-height: 120px;
+}
+html.web-desktop .series-detail-logo {
+  max-height: 150px;
+}
+html.web-wide .detail-meta-row {
+  font-size: 15px;
+}
+html.web-wide .detail-meta-row.secondary {
+  font-size: 14px;
+}
+html.web-wide .detail-hero-body .series-detail-actions {
+  max-width: 520px;
+  margin: 18px auto 20px;
+}
+html.web-wide .series-detail-description,
+html.web-wide .detail-synopsis-preview {
+  font-size: 16px;
+  line-height: 25px;
+  max-width: var(--web-column-max);
+  margin-left: auto;
+  margin-right: auto;
+}
+html.web-wide .detail-synopsis-more {
+  font-size: 15px;
+}
+html.web-wide .series-insight-title,
+html.web-wide .series-section-title,
+html.web-wide .detail-section-title,
+html.web-wide .series-seasons-title,
+html.web-wide .series-episodes-title {
+  font-size: 22px;
+  margin-bottom: 12px;
+}
+html.web-wide .series-insight-section,
+html.web-wide .series-detail-support,
+html.web-wide .series-seasons-section,
+html.web-wide .series-episodes-section,
+html.web-wide .detail-section {
+  padding-top: 20px;
+}
+html.web-wide .series-cast-row,
+html.web-wide .series-insight-row,
+html.web-wide .series-episode-row,
+html.web-wide .series-episode-track,
+html.web-wide .series-season-row {
+  gap: 16px;
+}
+html.web-wide .series-cast-card,
+html.web-wide .series-insight-card {
+  width: 108px;
+  min-width: 108px;
+}
+html.web-wide .series-cast-avatar,
+html.web-wide .series-insight-avatar {
+  width: 96px;
+  height: 96px;
+}
+html.web-wide .series-cast-name,
+html.web-wide .series-insight-name {
+  font-size: 15px;
+}
+html.web-wide .series-cast-role,
+html.web-wide .series-insight-role {
+  font-size: 13px;
+}
+html.web-wide .series-detail-shell .series-episode-card {
+  width: 320px !important;
+  min-width: 320px !important;
+  max-width: 320px !important;
+  height: 200px !important;
+}
+html.web-wide .series-detail-shell .series-episode-thumb,
+html.web-wide .series-detail-shell .series-episode-image,
+html.web-wide .series-detail-shell .series-episode-overlay {
+  height: 200px !important;
+}
+html.web-wide .series-detail-shell .series-episode-track {
+  gap: 16px;
+}
+html.web-wide .series-detail-shell .series-episode-title {
+  font-size: 15px !important;
+}
+html.web-wide .series-detail-shell .series-episode-overview {
+  font-size: 12px !important;
+}
+html.web-wide .series-detail-shell .series-episode-meta {
+  font-size: 11px !important;
+}
+html.web-wide .series-season-poster {
+  width: 112px;
+  height: 168px;
+}
+html.web-wide .series-season-chip,
+html.web-wide .series-season-btn {
+  min-height: 42px;
+  font-size: 15px;
+}
+
+/* Sources: a centred reading column. */
+html.web-wide .stream-route-left {
+  padding: 76px var(--web-gutter) 8px;
+}
+html.web-wide .stream-route-left-inner {
+  max-width: var(--web-column-max);
+  margin: 0 auto;
+}
+html.web-wide .stream-route-title {
+  font-size: 32px;
+}
+html.web-wide .stream-route-meta {
+  font-size: 15px;
+}
+html.web-wide .stream-route-panel-shell {
+  max-width: calc(var(--web-column-max) + 32px);
+  margin: 0 auto;
+  border-radius: 24px;
+}
+html.web-wide .stream-route-panel-header {
+  padding: 12px 16px;
+}
+html.web-wide .stream-route-chip {
+  height: 38px;
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+html.web-wide .stream-route-list {
+  padding: 12px 16px 120px;
+}
+html.web-wide .stream-route-card {
+  min-height: 76px;
+  padding: 16px;
+}
+html.web-wide .stream-route-card-heading {
+  font-size: 15px;
+  line-height: 21px;
+}
+html.web-wide .stream-route-card-line {
+  font-size: 13px;
+  line-height: 19px;
+}
+html.web-wide .stream-route-card-side {
+  width: 96px;
+}
+html.web-wide .stream-route-addon-badge {
+  width: 48px;
+  height: 48px;
+  font-size: 15px;
+}
+html.web-wide .stream-route-addon-name {
+  font-size: 12px;
+}
+html.web-wide .stream-route-group-title,
+html.web-wide .stream-route-addon-heading {
+  font-size: 15px;
+}
+
+/* Search: centred field, larger poster cards. */
+html.web-wide .search-header {
+  width: 100%;
+  max-width: calc(var(--web-column-max) + 2 * var(--web-gutter));
+  margin: 0 auto 12px;
+  padding: 20px var(--web-gutter) 0;
+  grid-template-columns: 48px 48px minmax(0, 1fr);
+  gap: 12px;
+}
+html.web-wide .search-header.no-discover,
+html.web-wide .search-header.no-voice {
+  grid-template-columns: 48px minmax(0, 1fr);
+}
+html.web-wide .search-header.no-discover.no-voice {
+  grid-template-columns: minmax(0, 1fr);
+}
+html.web-wide .search-discover-btn,
+html.web-wide .search-voice-btn {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+}
+html.web-wide .search-input-field {
+  height: 48px;
+  min-height: 48px;
+  font-size: 17px;
+}
+html.web-wide .search-results-title {
+  padding: 0 var(--web-gutter);
+  font-size: 22px;
+}
+html.web-wide .search-results-subtitle {
+  padding: 0 var(--web-gutter);
+  font-size: 14px;
+}
+html.web-wide .search-results-track {
+  gap: 14px;
+  padding: 6px var(--web-gutter) 12px;
+}
+html.web-wide .search-result-card,
+html.web-wide .search-seeall-card {
+  flex: 0 0 150px;
+  width: 150px;
+  scroll-margin-inline: var(--web-gutter);
+}
+html.web-wide .search-result-poster-wrap {
+  height: 225px;
+}
+html.web-desktop .search-result-card,
+html.web-desktop .search-seeall-card {
+  flex: 0 0 170px;
+  width: 170px;
+}
+html.web-desktop .search-result-poster-wrap {
+  height: 255px;
+}
+html.web-wide .search-result-name {
+  font-size: 15px;
+}
+html.web-wide .search-result-date {
+  font-size: 13px;
+}
+html.web-wide .search-results-row {
+  margin-bottom: 18px;
+}
+html.web-wide .search-empty-state {
+  padding: 40px var(--web-gutter);
+}
+html.web-wide .search-empty-state > :nth-child(2) {
+  font-size: 28px;
+}
+
+/* Grids (library, see-all, discover): more, larger posters. */
+html.web-wide .seeall-grid,
+html.web-wide .discover-grid,
+html.web-wide .library-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+}
+html.web-desktop .seeall-grid,
+html.web-desktop .discover-grid,
+html.web-desktop .library-grid {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)) !important;
+}
+
+/* Library */
+html.web-wide .library-page {
+  width: 100%;
+  max-width: var(--web-page-max);
+  margin: 0 auto;
+  padding: 24px var(--web-gutter) 120px;
+}
+html.web-wide .library-page-header {
+  margin-bottom: 20px;
+}
+html.web-wide .library-page-title {
+  font-size: 36px;
+}
+html.web-wide .library-page-source {
+  font-size: 13px;
+}
+html.web-wide .library-view-mode-tab,
+html.web-wide .library-source-tab {
+  min-height: 42px;
+  font-size: 16px;
+}
+html.web-wide .library-picker-row {
+  flex-wrap: nowrap;
+}
+html.web-wide .library-picker {
+  flex: 0 1 220px;
+}
+html.web-wide .library-picker-anchor {
+  min-height: 48px;
+}
+html.web-wide .library-picker-value,
+html.web-wide .library-picker-option {
+  font-size: 15px;
+}
+html.web-wide .library-screen,
+html.web-wide .seeall-screen,
+html.web-wide .catalog-seeall-shell {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Settings: the stacked mobile list in a centred column. */
+html.web-wide .settings-shell,
+html.web-wide .settings-screen {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+html.web-wide .settings-workspace {
+  width: 100%;
+  max-width: calc(var(--web-column-max) + 2 * var(--web-gutter));
+  margin: 0 auto;
+  padding: 24px var(--web-gutter) 120px;
+  gap: 18px;
+}
+html.web-wide .settings-shell {
+  --settings-title-size: 32px;
+  --settings-section-title-size: 20px;
+  --settings-row-title-size: 16px;
+  --settings-row-subtitle-size: 14px;
+  --settings-row-height: 60px;
+}
+html.web-wide .settings-title {
+  font-size: 32px;
+}
+html.web-wide .settings-subtitle {
+  font-size: 15px;
+}
+html.web-wide .settings-nav-item {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+html.web-wide .settings-nav-label {
+  font-size: 15px;
+}
+html.web-wide .settings-group-card {
+  padding: 12px;
+  border-radius: 22px;
+}
+html.web-wide .settings-group-title {
+  font-size: 17px;
+}
+html.web-wide .settings-row-title {
+  font-size: 16px;
+}
+html.web-wide .settings-group-subtitle,
+html.web-wide .settings-row-subtitle,
+html.web-wide .settings-row-value {
+  font-size: 14px;
+}
+html.web-wide .settings-action-row,
+html.web-wide .settings-toggle-row,
+html.web-wide .settings-information-row,
+html.web-wide .settings-row {
+  min-height: 60px;
+  padding: 12px 14px;
+}
+html.web-wide .settings-theme-card {
+  flex: 0 0 132px;
+  width: 132px;
+  height: 132px;
+  min-height: 132px;
+  font-size: 14px;
+}
+html.web-wide .settings-theme-swatch-wrap,
+html.web-wide .settings-theme-swatch {
+  width: 52px;
+  height: 52px;
+}
+html.web-wide .settings-trakt-title {
+  font-size: 30px;
+}
+html.web-wide .settings-trakt-description,
+html.web-wide .settings-trakt-connected,
+html.web-wide .settings-trakt-body-copy,
+html.web-wide .settings-trakt-meta-copy {
+  font-size: 15px;
+}
+html.web-wide .settings-trakt-qr {
+  width: 200px;
+  height: 200px;
+}
+
+/* Add-ons / plugins pages */
+html.web-wide .addons-route-content {
+  max-width: calc(var(--web-column-max) + 2 * var(--web-gutter));
+  margin: 0 auto;
+  padding: 76px var(--web-gutter) 60px;
+}
+html.web-wide .addons-title {
+  font-size: 32px;
+}
+html.web-wide .addons-lede,
+html.web-wide .addons-meta,
+html.web-wide .addons-subtitle,
+html.web-wide .addons-sync-status,
+html.web-wide .addons-installed-copy,
+html.web-wide .addons-installed-description {
+  font-size: 15px;
+}
+
+/* Profile picker / Manage Profiles */
+html.web-wide .profile-main-layer {
+  max-width: var(--web-page-max);
+  margin: 0 auto;
+  padding: 72px var(--web-gutter) 60px;
+}
+html.web-wide .profile-title {
+  font-size: 34px;
+}
+html.web-wide .profile-subtitle {
+  font-size: 16px;
+}
+html.web-wide .profile-grid {
+  gap: 24px;
+  margin-top: 28px;
+}
+html.web-wide .profile-card {
+  width: 150px;
+}
+html.web-wide .profile-card .profile-avatar-ring,
+html.web-wide .profile-card.focused .profile-avatar-ring,
+html.web-wide .profile-grid-compact .profile-card .profile-avatar-ring,
+html.web-wide .profile-grid-compact .profile-card.focused .profile-avatar-ring {
+  width: 132px;
+  height: 132px;
+}
+html.web-wide .profile-card .profile-avatar,
+html.web-wide .profile-card.focused .profile-avatar {
+  width: 112px;
+  height: 112px;
+  font-size: 44px;
+}
+html.web-wide .profile-name {
+  font-size: 19px;
+}
+html.web-wide .profile-hint {
+  font-size: 15px;
+}
+
+/* Nuvio account sign-in: the phone column, centred. */
+html.web-wide .qr-layout {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+html.web-wide .qr-title {
+  font-size: 30px;
+}
+html.web-wide .qr-description {
+  font-size: 16px;
+}
+
+/* Home Videos */
+html.web-wide .hv-screen {
+  width: 100%;
+  max-width: var(--web-page-max);
+  margin: 0 auto;
+  padding: 32px var(--web-gutter) 120px;
+}
+html.web-wide .hv-grid {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+/* Floating chrome on wide screens */
+html.web-wide .web-back-button {
+  top: 16px;
+  left: 16px;
+  width: 44px;
+  height: 44px;
+}
+html.web-wide .web-tab-bar {
+  height: 64px;
+}
+
+/* Search: recent searches share the results gutter. */
+html.web-mobile .search-recent-section {
+  padding: 0 16px;
+}
+html.web-mobile .search-recent-title {
+  font-size: 20px;
+}
+html.web-mobile .search-recent-item {
+  min-height: 48px;
+  font-size: 15px;
+}
+html.web-wide .search-recent-section {
+  padding: 8px var(--web-gutter) 0;
+}
+html.web-wide .search-recent-title {
+  font-size: 22px;
+}
+html.web-wide .search-recent-item {
+  min-height: 52px;
+  font-size: 16px;
+}
+
+/* Settings section chips wrap on wide screens instead of scrolling. */
+html.web-wide .settings-sidebar-frame {
+  overflow: visible;
+}
+html.web-wide .settings-sidebar {
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 8px 8px;
 }
