@@ -3181,6 +3181,7 @@
     <string name="player_web_unlock">Unlock</string>
     <string name="player_web_tap_to_unlock">Tap to unlock</string>
     <string name="player_web_locked">Controls locked</string>
+    <string name="player_web_tap_to_unmute">Muted · tap to unmute</string>
     <string name="player_web_replay">Back 10 seconds</string>
     <string name="player_web_forward">Forward 10 seconds</string>
     <string name="player_web_volume">Volume</string>

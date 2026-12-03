@@ -1,4 +1,5 @@
 /* eslint-disable no-unused-vars */
+import { Platform as WebPlatform } from "../../platform/index.js";
 import * as internals from "./playerController.js";
 
 export function createPlayerControllerMethods16() {
@@ -84,8 +85,12 @@ export function createPlayerControllerMethods16() {
       if (!this.video) {
         return;
       }
+      this.unmuteWebAutoplay();
       const handlePlayRejection = (error) => {
         if (playToken !== null && playToken !== this.playRequestToken) {
+          return null;
+        }
+        if (this.tryWebMutedPlayFallback(error, playToken)) {
           return null;
         }
         if (this.isExpectedPlayInterruption(error)) {
@@ -135,6 +140,9 @@ export function createPlayerControllerMethods16() {
           if (playToken !== null && playToken !== this.playRequestToken) {
             return;
           }
+          if (this.tryWebMutedPlayFallback(error, playToken)) {
+            return;
+          }
           if (this.isExpectedPlayInterruption(error)) {
             return;
           }
@@ -142,6 +150,51 @@ export function createPlayerControllerMethods16() {
           this.stopProgressSaving();
           console.warn(warningLabel, error);
         });
+    },
+    // Browsers (iPhone Safari above all) refuse play() with sound when the
+    // user's tap is older than their activation window, which the relay probe
+    // easily exceeds. Start muted instead and let the next gesture unmute.
+    tryWebMutedPlayFallback(error, playToken = null) {
+      if (!WebPlatform.isWeb() || !this.video) {
+        return false;
+      }
+      if (String(error?.name || "") !== "NotAllowedError") {
+        return false;
+      }
+      if (playToken !== null && playToken !== this.playRequestToken) {
+        return false;
+      }
+      if (this.video.muted || this.webAutoplayMuted) {
+        return false;
+      }
+      this.webAutoplayMuted = true;
+      this.video.muted = true;
+      let retry = null;
+      try {
+        retry = this.video.play();
+      } catch (_) {
+        retry = null;
+      }
+      if (retry && typeof retry.catch === "function") {
+        retry.catch(() => {
+          this.webAutoplayMuted = false;
+          this.isPlaying = false;
+        });
+      }
+      try {
+        this.video.dispatchEvent(new CustomEvent("nuvio-web-muted-autoplay"));
+      } catch (_) {
+        // Event construction is optional feedback.
+      }
+      return true;
+    },
+    unmuteWebAutoplay() {
+      if (!this.webAutoplayMuted || !this.video) {
+        return false;
+      }
+      this.webAutoplayMuted = false;
+      this.video.muted = false;
+      return true;
     },
     choosePlaybackEngine(url, sourceType, itemType = this.currentItemType) {
       if (Platform.isTizen() && this.canUseAvPlay() && !this.isTizenHlsSource(url, sourceType)) {

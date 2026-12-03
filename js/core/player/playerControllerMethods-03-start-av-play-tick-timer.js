@@ -48,7 +48,17 @@ export function createPlayerControllerMethods03() {
         if (this.syncWebOsExactSeekMuted?.(gated)) {
           return;
         }
+        const wasPlaying = !gated && this.video.muted && !this.video.paused;
         this.video.muted = gated;
+        if (wasPlaying && typeof this.tryWebMutedPlayFallback === "function") {
+          // WebKit pauses a video that script unmutes without a gesture.
+          const video = this.video;
+          setTimeout(() => {
+            if (this.video === video && video.paused && !video.muted && this.isPlaying) {
+              this.tryWebMutedPlayFallback({ name: "NotAllowedError" });
+            }
+          }, 150);
+        }
       } catch (_) {
         // Ignore unsupported volume/mute operations.
       }
@@ -77,6 +87,11 @@ export function createPlayerControllerMethods03() {
         const playPromise = this.video.play();
         if (playPromise && typeof playPromise.catch === "function") {
           playPromise.catch((error) => {
+            // The gate paused a muted start; resuming with sound needs a
+            // gesture on iPhone Safari. Carry on muted until the next tap.
+            if (this.tryWebMutedPlayFallback?.(error)) {
+              return;
+            }
             if (this.isExpectedPlayInterruption(error)) {
               return;
             }

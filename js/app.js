@@ -31,6 +31,7 @@ import { Platform } from "./platform/index.js";
 import { getWebConfig } from "./platform/web/webConfig.js";
 import { isCloudSyncMode, resetLocalSyncState, seedWebSession } from "./platform/web/webSession.js";
 import { installWebChrome } from "./platform/web/webChrome.js";
+import { installWebMediaUnlock } from "./platform/web/webMediaUnlock.js";
 import {
   ROOT_SIDEBAR_ITEMS,
   iconMarkup,
@@ -820,6 +821,12 @@ async function bootstrapApp() {
   Platform.init();
   if (Platform.isWeb()) {
     installWebChrome({ Router, items: ROOT_SIDEBAR_ITEMS, iconMarkup, itemLabel });
+    // Phones refuse play() with sound once the stream tap is seconds old:
+    // unlock the shared <video> on every gesture, unmute a muted start.
+    installWebMediaUnlock({
+      getVideo: () => document.getElementById("videoPlayer"),
+      onGesture: () => PlayerController.unmuteWebAutoplay?.()
+    });
     // A browser reload must not land on the profile picker: remember the last
     // profile by default (the setting stays changeable in Settings → Advanced).
     if (LocalStore.get("rememberLastProfile", undefined) === undefined) {

@@ -133,6 +133,15 @@ export function createPlayerScreenMethods78() {
         void this.toggleWebFullscreen();
       });
 
+      // Sound was refused (iPhone Safari): the controller started muted.
+      document.getElementById("videoPlayer")?.addEventListener("nuvio-web-muted-autoplay", () => {
+        if (this.mobileChrome) {
+          this.showMobileFeedback(t("player_web_tap_to_unmute", {}, "Muted · tap to unmute"), {
+            durationMs: 6000
+          });
+        }
+      });
+
       const syncFullscreenClass = () => {
         this.container?.classList?.toggle("player-web-fullscreen", isFullscreenActive());
         this.syncWebPlayerChrome?.();

@@ -138,8 +138,9 @@ Everything the TV remote does works with the arrow keys, Enter and Escape. On to
 | Tap / swipe on phones     | Select / scroll rows                   |
 
 Only the player differs by device: phones get the touch player (tap, double-tap, drag gestures),
-computers keep the TV control bar with mouse and keyboard. The browser's own back button follows
-Nuvio's navigation.
+computers keep the TV control bar with mouse and keyboard. On an iPhone the browser only allows
+sound from a recent tap; if it refuses, playback starts muted and the next tap on the player
+unmutes it ("Muted · tap to unmute"). The browser's own back button follows Nuvio's navigation.
 
 ## Limits worth knowing
 
