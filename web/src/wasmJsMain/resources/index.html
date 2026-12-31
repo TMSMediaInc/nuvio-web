@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Nuvio</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0d0d0d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nuvio">
+  <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <link rel="stylesheet" href="/shell.css">
+</head>
+<body>
+  <div id="player" hidden></div>
+  <div id="app"></div>
+  <div id="player-top" hidden></div>
+  <div id="splash" role="status" aria-label="Loading Nuvio"><img src="/icons/icon-192.png" alt=""><div class="bar"><i></i></div><p id="splash-text"></p></div>
+  <script src="/config.js"></script>
+  <script src="/net.js"></script>
+  <script src="/shell.js"></script>
+  <script src="/storage.js"></script>
+  <script src="/vendor/crypto.js"></script>
+  <script src="/player.js"></script>
+  <script src="/input.js"></script>
+  <script src="/nuvio.js"></script>
+</body>
+</html>

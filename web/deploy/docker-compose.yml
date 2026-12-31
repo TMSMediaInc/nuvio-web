@@ -1,0 +1,33 @@
+# Nuvio Web and its Cloudflare Tunnel. Settings are in .env beside this file.
+# The service must stay named "app": the tunnel sends watch.nmkucher.com to http://app:8080.
+name: nuvio
+services:
+  app:
+    image: nuvio-web:latest
+    container_name: nuvio-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_PATH: /data
+      WEB_DIST_PATH: /app/web
+      PORT: "8080"
+      HOST: 0.0.0.0
+    volumes:
+      - ${DATA_DIR:-/data/nuvio}:/data
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  cloudflared:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest
+    container_name: nuvio-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      app: { condition: service_healthy }
+    logging: *logging

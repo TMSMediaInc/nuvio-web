@@ -1,0 +1,10 @@
+import { build } from 'esbuild';
+import { copyFile } from 'node:fs/promises';
+const out = '../src/wasmJsMain/resources/vendor/';
+const common = { bundle: true, minify: true, platform: 'browser', target: 'es2022', legalComments: 'eof' };
+await build({ ...common, entryPoints: ['quickjs.js'], format: 'esm', outfile: out + 'quickjs.js', external: ['module', 'node:*'] });
+await build({ ...common, entryPoints: ['crypto.js'], format: 'iife', outfile: out + 'crypto.js' });
+await copyFile('node_modules/@jitl/quickjs-wasmfile-release-sync/dist/emscripten-module.wasm', out + 'quickjs.wasm');
+await copyFile('node_modules/hls.js/dist/hls.min.js', out + 'hls.min.js');
+await copyFile('node_modules/hls.js/LICENSE', out + 'hls.LICENSE');
+await copyFile('node_modules/dashjs/dist/modern/umd/dash.all.min.js', out + 'dash.min.js');

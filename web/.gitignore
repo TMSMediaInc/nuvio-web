@@ -1,0 +1,4 @@
+# Built by web/vendor (npm run build)
+src/wasmJsMain/resources/vendor/
+# The root rules ignore every "build" folder; this one is source.
+!src/wasmJsMain/kotlin/com/nuvio/app/core/build/

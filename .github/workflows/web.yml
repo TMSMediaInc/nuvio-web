@@ -1,0 +1,47 @@
+name: Build Nuvio Web
+
+on:
+  push:
+    branches: [desktop]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency: nuvio-web
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Server checks
+        working-directory: server
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+      - name: Browser libraries
+        working-directory: web/vendor
+        run: npm ci --no-audit --no-fund && npm run build && npm test
+      - name: App
+        working-directory: web
+        run: ./gradlew wasmJsBrowserDistribution --console=plain
+      - name: Container
+        run: |
+          docker build -f web/deploy/Dockerfile -t nuvio-web:latest .
+          docker save nuvio-web:latest | gzip > nuvio-web.tar.gz
+          sha256sum nuvio-web.tar.gz > nuvio-web.tar.gz.sha256
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view web-latest >/dev/null 2>&1 || gh release create web-latest --prerelease --target "$GITHUB_SHA" --title "Nuvio Web" --notes "The newest build, installed by web/deploy/install.sh."
+          gh release upload web-latest nuvio-web.tar.gz nuvio-web.tar.gz.sha256 --clobber

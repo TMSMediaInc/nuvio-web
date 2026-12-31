@@ -1,0 +1,10 @@
+*
+!LICENSE
+!server
+server/node_modules
+server/dist
+server/data
+server/.env
+!web/deploy/precompress.mjs
+!web/build/dist/wasmJs/productionExecutable
+**/*.map
