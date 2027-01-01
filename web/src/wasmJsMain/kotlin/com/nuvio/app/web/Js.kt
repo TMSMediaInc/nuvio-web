@@ -42,7 +42,7 @@ internal fun reloadPage(): Unit = js("location.reload()")
 internal fun openTab(url: String): Unit = js("{ window.open(url, '_blank', 'noopener'); }")
 
 /** The language is fixed when the page loads (index.html applies it), so a change reloads the page. */
-internal fun setAppLanguage(tag: String?): Unit =
-    js("{ const old = localStorage.getItem('nuvio.language'); if ((old || '') !== (tag || '')) { if (tag) localStorage.setItem('nuvio.language', tag); else localStorage.removeItem('nuvio.language'); if (globalThis.__nuvioStarted) location.reload(); } }")
+internal fun setAppLanguage(tag: String?, reload: Boolean): Unit =
+    js("{ const old = localStorage.getItem('nuvio.language'); if ((old || '') !== (tag || '')) { if (tag) localStorage.setItem('nuvio.language', tag); else localStorage.removeItem('nuvio.language'); if (reload) location.reload(); } }")
 
 internal fun devicePixelRatio(): Double = js("(globalThis.devicePixelRatio || 1)")

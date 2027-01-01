@@ -17,6 +17,7 @@ internal actual object ThemeSettingsStorage {
     private const val liquidGlassNativeTabBarEnabledKey = "liquid_glass_native_tab_bar_enabled"
     private const val desktopNavigationLayoutKey = "desktop_navigation_layout"
     private const val selectedAppLanguageKey = "selected_app_language"
+    private var languageChosen = false
     private const val navBarStyleKey = "nav_bar_style"
     private const val navBarGlowEnabledKey = "nav_bar_glow_enabled"
     private val profileScopedSyncKeys = listOf(
@@ -71,10 +72,15 @@ internal actual object ThemeSettingsStorage {
 
     actual fun saveSelectedAppLanguage(languageCode: String) {
         store.putString(selectedAppLanguageKey, languageCode)
+        languageChosen = true
     }
 
     actual fun applySelectedAppLanguage(languageCode: String) {
-        com.nuvio.app.web.setAppLanguage(languageCode.takeUnless { it.equals(AppLanguage.DEVICE.code, ignoreCase = true) })
+        // Start-up, profile changes and sync all call this, some with the browser's own "en-US" and some
+        // with the app's "device". Only a choice made in Settings may reload the page.
+        val code = AppLanguage.fromCode(languageCode).code
+        com.nuvio.app.web.setAppLanguage(code.takeUnless { it == AppLanguage.DEVICE.code }, reload = languageChosen)
+        languageChosen = false
     }
 
     actual fun loadNavBarStyle(): String? =
