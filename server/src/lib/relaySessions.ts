@@ -23,12 +23,12 @@
 // restarts it at that segment: seeking works anywhere in the file without
 // transcoding the whole thing first. Sources without a known duration
 // (live TV) use ffmpeg's own growing EVENT playlists instead.
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
-import { formatFfmpegHeaders, type ProbeDecision } from "./relayProbe.js";
+import { QUICK_LOOK, formatFfmpegHeaders, type ProbeDecision } from "./relayProbe.js";
 import { planBoundaries, type KeyframeIndex } from "./relayKeyframes.js";
 import {
   buildMasterPlaylist,
@@ -89,12 +89,19 @@ const HEADER_INPUT_OPTIONS = [
   "1",
   "-reconnect_streamed",
   "1",
+  "-reconnect_on_network_error",
+  "1",
+  "-reconnect_on_http_error",
+  "429,5xx",
   "-reconnect_delay_max",
-  "5"
+  "5",
+  "-rw_timeout",
+  "20000000"
 ];
 
-function inputArgs(url: string, headers: Record<string, string>, seekSeconds = 0): string[] {
+function inputArgs(url: string, headers: Record<string, string>, seekSeconds = 0, quick = false): string[] {
   const args = ["-hide_banner", "-nostdin", "-loglevel", "error", ...HEADER_INPUT_OPTIONS];
+  if (quick) args.push(...QUICK_LOOK);
   const block = formatFfmpegHeaders(headers);
   if (block) args.push("-headers", block);
   if (seekSeconds > 0) args.push("-ss", seekSeconds.toFixed(3));
@@ -408,8 +415,9 @@ export function subtitleRenditionName(
 }
 
 export function planSession(decision: ProbeDecision, options: PlanOptions = {}): SessionPlan {
-  const segmentSeconds = options.segmentSeconds ?? 4;
   const durationMs = decision.durationMs ?? 0;
+  // Every cut goes on ffmpeg's command line, which has a length limit.
+  const segmentSeconds = Math.max(options.segmentSeconds ?? 4, Math.ceil(durationMs / 1000 / 8000));
   const live = !(durationMs > 0);
   const video = decision.video
     ? {
@@ -473,6 +481,9 @@ export interface SessionArgsOptions {
   run: number;
   hwaccel?: string;
   maxHeight?: number;
+  quick?: boolean;
+  /** ffmpeg 7 counts segment cuts from where the run starts; older versions use the film's own clock. */
+  relativeCuts?: boolean;
 }
 
 /** The ffmpeg command line for one run of a session, starting at `startSegment`. */
@@ -484,7 +495,9 @@ export function sessionArgs({
   startSegment,
   run,
   hwaccel,
-  maxHeight = 1080
+  maxHeight = 1080,
+  quick = false,
+  relativeCuts = false
 }: SessionArgsOptions): string[] {
   const hw = hwAccelArgs(hwaccel);
   const boundary = plan.live ? 0 : (plan.boundaries[startSegment] ?? 0);
@@ -498,7 +511,7 @@ export function sessionArgs({
       : boundary;
   const args: string[] = [];
   if (plan.video && !plan.video.copy) args.push(...hw.pre);
-  args.push(...inputArgs(url, headers, seekSeconds));
+  args.push(...inputArgs(url, headers, seekSeconds, quick));
 
   const videoArgs: string[] = [];
   if (plan.video) {
@@ -561,7 +574,7 @@ export function sessionArgs({
   // times, so the playlists written up front describe exactly these files.
   const cutTimes = plan.boundaries
     .slice(startSegment + 1)
-    .map((time) => time.toFixed(3))
+    .map((time) => (relativeCuts ? time - boundary : time).toFixed(3))
     .join(",");
   const segmenter = (pattern: string): string[] => [
     "-f",
@@ -625,6 +638,10 @@ export interface SpawnedFfmpeg {
   /** Resolves with the exit code (or null when signalled). */
   exit: Promise<number | null>;
   kill(): void;
+  /** Stops at once; whatever it was writing is unfinished. */
+  killNow(): void;
+  /** Holds the download while the viewer is far behind it. */
+  setPaused(paused: boolean): void;
 }
 
 export function spawnFfmpeg(
@@ -643,9 +660,21 @@ export function spawnFfmpeg(
     child.once("close", (code) => resolve(code));
   });
   let killed = false;
+  let held = false;
+  const alive = () => child.pid !== undefined && child.exitCode === null && child.signalCode === null;
+  const setPaused = (paused: boolean) => {
+    if (held === paused || !alive()) return;
+    held = paused;
+    child.kill(paused ? "SIGSTOP" : "SIGCONT");
+  };
+  const killNow = () => {
+    killed = true;
+    if (alive()) child.kill("SIGKILL");
+  };
   const kill = () => {
     if (killed) return;
     killed = true;
+    setPaused(false);
     if (child.exitCode === null && child.signalCode === null) {
       child.kill("SIGTERM");
       const hard = setTimeout(() => {
@@ -654,7 +683,7 @@ export function spawnFfmpeg(
       hard.unref();
     }
   };
-  return { child, stderrTail: () => tail, exit, kill };
+  return { child, stderrTail: () => tail, exit, kill, killNow, setPaused };
 }
 
 // ---------------------------------------------------------------------------
@@ -669,6 +698,18 @@ export interface SessionRun {
   process: SpawnedFfmpeg;
   release: () => void;
   error: string | null;
+  startedAt: number;
+  endedAt: number;
+}
+
+export interface SessionInput {
+  url: string;
+  headers: Record<string, string>;
+}
+
+export interface SessionOptions {
+  refresh?: () => Promise<SessionInput | null>;
+  quick?: boolean;
 }
 
 export interface HlsSession {
@@ -679,8 +720,13 @@ export interface HlsSession {
   dir: string;
   createdAt: number;
   lastAccess: number;
-  /** Highest segment index a client asked for (prune horizon). */
+  /** The segment the client asked for last: where the viewer is. */
   lastRequested: number;
+  /** Runs in a row that failed without delivering anything. */
+  failures: number;
+  /** Looks the source up again when its address stopped working. */
+  refresh: (() => Promise<SessionInput | null>) | null;
+  quick: boolean;
   run: SessionRun | null;
   runs: number;
   /** A restart in flight; concurrent segment requests wait on it. */
@@ -691,7 +737,12 @@ export interface HlsSession {
 export interface HlsSessionManagerOptions {
   ffmpegPath: string;
   cacheDir: string;
+  /** Conversions that encode video. */
   slots: ProcessSlots;
+  /** Conversions that only repackage it, which is light work (default: three per encoding slot). */
+  copySlots?: ProcessSlots;
+  /** Seconds of video prepared ahead of the viewer before the download waits. */
+  aheadSeconds?: number;
   idleTimeoutMs: number;
   maxDurationMs: number;
   segmentSeconds?: number;
@@ -709,6 +760,7 @@ export interface HlsSessionManagerOptions {
   restartAhead?: number;
 }
 
+const MAX_FAILURES = 4;
 const SESSION_ID = /^[0-9a-f]{32}$/;
 const SEGMENT_NAME = /^(\d{1,2})_(\d{1,8})\.ts$/;
 const VTT_SEGMENT_NAME = /^s(\d{1,2})_(\d{1,8})\.vtt$/;
@@ -743,27 +795,43 @@ export class HlsSessionManager {
   private readonly segmentWaitMs: number;
   private readonly keepBehind: number;
   private readonly restartAhead: number;
+  private readonly copySlots: ProcessSlots;
+  private readonly aheadSeconds: number;
+  private relativeCuts = false;
+  private throttleTimer: NodeJS.Timeout | null = null;
 
   constructor(private readonly options: HlsSessionManagerOptions) {
     this.logger = options.logger ?? noopLogger;
     this.pendingTtlMs = options.pendingTtlMs ?? 10 * 60 * 1000;
     this.segmentWaitMs = options.segmentWaitMs ?? 45_000;
-    this.keepBehind = options.keepBehind ?? 24;
-    this.restartAhead = options.restartAhead ?? 6;
+    this.keepBehind = options.keepBehind ?? 45;
+    this.restartAhead = options.restartAhead ?? 10;
+    this.copySlots = options.copySlots ?? new ProcessSlots(options.slots.max * 3);
+    this.aheadSeconds = options.aheadSeconds ?? 150;
   }
 
   /** Wipes stale cache from previous runs and starts the reaper. */
   async start(): Promise<void> {
     await fsp.rm(this.options.cacheDir, { recursive: true, force: true }).catch(() => null);
     await fsp.mkdir(this.options.cacheDir, { recursive: true });
+    const version = await new Promise<string>((resolve) =>
+      execFile(this.options.ffmpegPath, ["-version"], (_error, stdout) => resolve(String(stdout)))
+    );
+    this.relativeCuts = Number(/^ffmpeg version n?(\d+)/.exec(version)?.[1] ?? 0) >= 7;
     const interval = this.options.reaperIntervalMs ?? 5000;
     this.timer = setInterval(() => this.reap(), interval);
     this.timer.unref();
+    this.throttleTimer = setInterval(() => {
+      for (const session of this.sessions.values()) this.throttle(session);
+    }, 1000);
+    this.throttleTimer.unref();
   }
 
   async stop(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    if (this.throttleTimer) clearInterval(this.throttleTimer);
+    this.throttleTimer = null;
     await Promise.all([...this.sessions.keys()].map((id) => this.destroy(id)));
   }
 
@@ -775,7 +843,8 @@ export class HlsSessionManager {
     sourceUrl: string,
     headers: Record<string, string>,
     decision: ProbeDecision,
-    keyframes: KeyframeIndex | null = null
+    keyframes: KeyframeIndex | null = null,
+    options: SessionOptions = {}
   ): HlsSession {
     const id = crypto.randomBytes(16).toString("hex");
     const now = Date.now();
@@ -793,6 +862,9 @@ export class HlsSessionManager {
       createdAt: now,
       lastAccess: now,
       lastRequested: 0,
+      failures: 0,
+      refresh: options.refresh ?? null,
+      quick: options.quick ?? false,
       run: null,
       runs: 0,
       restarting: null,
@@ -800,6 +872,16 @@ export class HlsSessionManager {
     };
     this.sessions.set(id, session);
     return session;
+  }
+
+  /** Starts converting before the player asks, at the place it will start from. */
+  prewarm(session: HlsSession, seconds: number): void {
+    if (session.plan.live) return;
+    const later = session.plan.boundaries.findIndex((time) => time > seconds + 0.01);
+    const index = later < 0 ? session.plan.segmentCount - 1 : Math.max(0, later - 1);
+    session.lastRequested = index;
+    // A failure here is found, and retried, by the first request.
+    this.restart(session, index).catch(() => null);
   }
 
   get(id: string): HlsSession | null {
@@ -960,11 +1042,14 @@ export class HlsSessionManager {
     index: number,
     file: string
   ): Promise<"ok" | "failed" | "not_ready" | "busy" | "not_found"> {
-    session.lastRequested = Math.max(session.lastRequested, index);
+    session.lastRequested = index;
     const deadline = Date.now() + this.segmentWaitMs;
     let restarted = false;
     while (Date.now() < deadline) {
-      if (this.isSegmentComplete(session, file, index)) return "ok";
+      if (this.isSegmentComplete(session, file)) {
+        session.failures = 0;
+        return "ok";
+      }
       if (session.ended) return "not_found";
       if (session.restarting) {
         await session.restarting.catch(() => null);
@@ -988,18 +1073,21 @@ export class HlsSessionManager {
         continue;
       }
       if (run && run.state === "running") {
-        const head = this.producedHead(session, run);
-        const inWindow =
-          index >= run.startSegment &&
-          index <= Math.max(head, run.startSegment) + this.restartAhead;
-        if (inWindow) {
-          await sleep(200);
+        const head = Math.max(this.producedHead(session, run), run.startSegment);
+        if (index >= run.startSegment && index <= head + this.restartAhead) {
+          this.throttle(session);
+          await sleep(75);
           continue;
         }
+      } else if (run && run.state === "failed") {
+        // The source dropped out. Later requests may find it back.
+        if (session.failures >= MAX_FAILURES) {
+          if (Date.now() - run.endedAt < 8000) return "failed";
+          session.failures = 0;
+        }
       } else if (run && restarted) {
-        // The run started for this request already ended without the file:
-        // the source is shorter than probed, or ffmpeg failed.
-        return run.state === "failed" ? "failed" : "not_found";
+        // The run started for this request ended without the file: the source is shorter than probed.
+        return "not_found";
       }
       try {
         await this.restart(session, index);
@@ -1009,42 +1097,89 @@ export class HlsSessionManager {
         throw error;
       }
     }
-    return this.isSegmentComplete(session, file, index) ? "ok" : "not_ready";
+    return this.isSegmentComplete(session, file) ? "ok" : "not_ready";
   }
 
   /**
-   * The segment muxer writes a file until it opens the next one, so a
-   * segment is complete when its successor exists or ffmpeg has stopped.
+   * The file each variant's muxer has open: the newest one written since the run started. Files of
+   * earlier runs may lie ahead of it, and are overwritten when the run gets there.
    */
-  private isSegmentComplete(session: HlsSession, file: string, index: number): boolean {
-    if (!fs.existsSync(file)) return false;
-    const run = session.run;
-    if (!run || run.state !== "running") return true;
-    if (session.plan.live) return true;
-    const next = file.replace(
-      /_(\d{5})\.ts$/,
-      (_, digits: string) => `_${String(Number(digits) + 1).padStart(digits.length, "0")}.ts`
-    );
-    if (index + 1 >= session.plan.segmentCount) return false;
-    return fs.existsSync(next);
-  }
-
-  /** Highest video-variant segment index this run has written so far. */
-  private producedHead(session: HlsSession, run: SessionRun): number {
-    let head = -1;
+  private openFiles(session: HlsSession, run: SessionRun): Map<number, { index: number; time: number }> {
+    const open = new Map<number, { index: number; time: number }>();
     let names: string[];
     try {
       names = fs.readdirSync(session.dir);
     } catch (_) {
-      return head;
+      return open;
     }
     for (const name of names) {
-      const match = /^0_(\d{1,8})\.ts$/.exec(name);
+      const match = SEGMENT_NAME.exec(name);
       if (!match) continue;
-      const index = Number(match[1]);
-      if (index >= run.startSegment && index > head) head = index;
+      const index = Number(match[2]);
+      if (index < run.startSegment) continue;
+      const time = fs.statSync(path.join(session.dir, name), { throwIfNoEntry: false })?.mtimeMs ?? 0;
+      if (time < run.startedAt - 20) continue;
+      const variant = Number(match[1]);
+      const newest = open.get(variant);
+      if (!newest || time > newest.time || (time === newest.time && index > newest.index))
+        open.set(variant, { index, time });
     }
-    return head;
+    return open;
+  }
+
+  /** A segment is complete once ffmpeg has moved on to another one, or has finished. */
+  private isSegmentComplete(session: HlsSession, file: string): boolean {
+    if (session.restarting || !fs.existsSync(file)) return false;
+    const run = session.run;
+    if (!run || run.state !== "running" || session.plan.live) return true;
+    const match = SEGMENT_NAME.exec(path.basename(file));
+    return !match || this.openFiles(session, run).get(Number(match[1]))?.index !== Number(match[2]);
+  }
+
+  /** The segment this run is writing now. */
+  private producedHead(session: HlsSession, run: SessionRun): number {
+    const open = this.openFiles(session, run);
+    return (open.get(0) ?? [...open.values()][0])?.index ?? -1;
+  }
+
+  /** A run that was cut short leaves the segments it was writing unfinished. */
+  private discardOpen(session: HlsSession, run: SessionRun): void {
+    for (const [variant, { index }] of this.openFiles(session, run))
+      fs.rmSync(path.join(session.dir, `${variant}_${String(index).padStart(5, "0")}.ts`), { force: true });
+  }
+
+  /** Stays a few minutes ahead of the viewer instead of fetching the whole film at full speed. */
+  private throttle(session: HlsSession): void {
+    const run = session.run;
+    if (!run || run.state !== "running" || session.plan.live) return;
+    const { boundaries } = session.plan;
+    const head = this.producedHead(session, run);
+    if (head < 0) return;
+    const ahead = (boundaries[head] ?? 0) - (boundaries[session.lastRequested] ?? 0);
+    if (ahead > this.aheadSeconds) run.process.setPaused(true);
+    else if (ahead < this.aheadSeconds * 0.7) run.process.setPaused(false);
+  }
+
+  /** Makes room by dropping a session nobody has touched for a while (players check in every 30 s). */
+  private acquire(session: HlsSession): () => void {
+    const light = !session.plan.video || session.plan.video.copy;
+    const slots = light ? this.copySlots : this.options.slots;
+    try {
+      return slots.acquire();
+    } catch (error) {
+      const idle = [...this.sessions.values()]
+        .filter(
+          (other) =>
+            other !== session &&
+            other.run?.state === "running" &&
+            (!other.plan.video || other.plan.video.copy) === light &&
+            Date.now() - other.lastAccess > 75_000
+        )
+        .sort((a, b) => a.lastAccess - b.lastAccess)[0];
+      if (!idle) throw error;
+      void this.destroy(idle.id);
+      return slots.acquire();
+    }
   }
 
   private async restart(session: HlsSession, startSegment: number): Promise<void> {
@@ -1052,11 +1187,21 @@ export class HlsSessionManager {
     const work = (async () => {
       const previous = session.run;
       if (previous) {
-        if (previous.state === "running") previous.state = "ended";
-        previous.process.kill();
+        if (previous.state === "running") {
+          previous.state = "ended";
+          previous.process.killNow();
+          // Some hosts allow one connection at a time.
+          await previous.process.exit;
+          this.discardOpen(session, previous);
+        } else if (previous.state === "failed" && session.failures > 0) {
+          await sleep(500 * 2 ** session.failures);
+          const input = await session.refresh?.().catch(() => null);
+          if (input) Object.assign(session, { sourceUrl: input.url, headers: input.headers });
+        }
         previous.release();
         session.run = null;
       }
+      if (session.ended) return;
       await this.ensureRun(session, startSegment);
     })();
     session.restarting = work;
@@ -1070,7 +1215,7 @@ export class HlsSessionManager {
   /** Starts ffmpeg for the session at `startSegment`. Throws RelayBusyError when no slot is free. */
   private async ensureRun(session: HlsSession, startSegment: number): Promise<void> {
     if (session.run && session.run.state === "running") return;
-    const release = this.options.slots.acquire();
+    const release = this.acquire(session);
     try {
       await fsp.mkdir(session.dir, { recursive: true });
     } catch (error) {
@@ -1086,7 +1231,9 @@ export class HlsSessionManager {
       startSegment,
       run: session.runs,
       hwaccel: this.options.hwaccel,
-      maxHeight: this.options.maxHeight
+      maxHeight: this.options.maxHeight,
+      quick: session.quick,
+      relativeCuts: this.relativeCuts
     });
     const proc = spawnFfmpeg(this.options.ffmpegPath, args, "ignore");
     const run: SessionRun = {
@@ -1095,7 +1242,9 @@ export class HlsSessionManager {
       state: "running",
       process: proc,
       release,
-      error: null
+      error: null,
+      startedAt: Date.now(),
+      endedAt: 0
     };
     session.run = run;
     this.logger.info(
@@ -1113,11 +1262,14 @@ export class HlsSessionManager {
     proc.exit.then((code) => {
       release();
       if (run.state !== "running") return;
+      run.endedAt = Date.now();
       if (code === 0) {
         run.state = "ended";
         this.logger.info({ sessionId: session.id, run: run.no }, "relay hls run finished");
       } else {
+        this.discardOpen(session, run);
         run.state = "failed";
+        session.failures += 1;
         run.error = `ffmpeg exited with ${code}`;
         this.logger.error(
           { sessionId: session.id, run: run.no, code, stderr: proc.stderrTail() },

@@ -15,7 +15,6 @@ import fsp from "node:fs/promises";
 import path from "node:path";
 import { Readable, Transform, pipeline } from "node:stream";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { Response as UndiciResponse } from "undici";
 import { EgressError, resolveTarget, safeFetch, sanitizeRequestHeaders } from "../lib/egress.js";
 import {
   RelayOptsError,
@@ -39,6 +38,7 @@ import {
   isServableFile,
   isSessionId
 } from "../lib/relaySessions.js";
+import { openSource, withUserAgent, type OpenedSource } from "../lib/relaySource.js";
 import { readKeyframes, type KeyframeIndex } from "../lib/relayKeyframes.js";
 
 const PLAYLIST_MAX_BYTES = 8 * 1024 * 1024;
@@ -53,6 +53,15 @@ const PASSTHROUGH_RESPONSE_HEADERS = [
 ];
 const PLAYLIST_TYPE = "application/vnd.apple.mpegurl";
 
+const EMPTY_PROBE = {
+  container: null,
+  videoCodec: null,
+  audioCodec: null,
+  durationMs: null,
+  audioTracks: [],
+  subtitleTracks: []
+};
+
 export interface ProbeTrack {
   index: number;
   codec: string;
@@ -64,7 +73,7 @@ export interface ProbeTrack {
 }
 
 export interface ProbeResponse {
-  mode: ProbeDecision["mode"];
+  mode: ProbeDecision["mode"] | "playlist";
   /** Path the player should load (same origin): /relay/<opts>/<path> or /relay/hls/<id>/index.m3u8. */
   url: string;
   container: string | null;
@@ -79,6 +88,8 @@ export interface ProbeResponse {
   sessionId?: string;
   /** True when ffprobe failed and "direct" is a guess. */
   probeFailed?: boolean;
+  /** What to tell the viewer if the browser cannot play it either. */
+  problem?: string;
 }
 
 function rawUrl(request: FastifyRequest): string {
@@ -134,24 +145,13 @@ function idleGuard(ms: number, onTimeout: () => void): Transform {
   return guard;
 }
 
-async function readBodyCapped(body: UndiciResponse["body"], cap: number): Promise<Buffer | null> {
-  if (!body) return Buffer.alloc(0);
-  const chunks: Buffer[] = [];
+async function readBodyCapped(body: AsyncIterable<Uint8Array> | null, cap: number): Promise<Buffer | null> {
+  const chunks: Uint8Array[] = [];
   let total = 0;
-  const reader = body.getReader();
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > cap) {
-        await reader.cancel().catch(() => null);
-        return null;
-      }
-      chunks.push(Buffer.from(value));
-    }
-  } finally {
-    reader.releaseLock();
+  for await (const chunk of body ?? []) {
+    total += chunk.byteLength;
+    if (total > cap) return null;
+    chunks.push(chunk);
   }
   return Buffer.concat(chunks);
 }
@@ -162,6 +162,7 @@ export async function registerRelay(app: FastifyInstance) {
   const slots = new ProcessSlots(config.RELAY_MAX_CONCURRENT);
   const probeCache = new ProbeCache();
   const keyframeCache = new Map<string, Promise<KeyframeIndex | null>>();
+  const sources = new Map<string, { opened: Promise<OpenedSource>; expires: number }>();
   const traces = new TraceReports();
   const hls = new HlsSessionManager({
     ffmpegPath: config.FFMPEG_PATH,
@@ -179,6 +180,17 @@ export async function registerRelay(app: FastifyInstance) {
     await hls.stop();
   });
 
+  /** One lookup per source for ten minutes, shared by everything that reads it. */
+  function lookUp(key: string, url: string, headers: Record<string, string>): Promise<OpenedSource> {
+    const known = sources.get(key);
+    if (known && known.expires > Date.now()) return known.opened;
+    const opened = openSource(url, headers, egress);
+    sources.set(key, { opened, expires: Date.now() + 10 * 60_000 });
+    opened.then((source) => source.problem && sources.get(key)?.opened === opened && sources.delete(key));
+    if (sources.size > 200) sources.delete(sources.keys().next().value as string);
+    return opened;
+  }
+
   // -------------------------------------------------------------------------
   // Probe
 
@@ -195,18 +207,60 @@ export async function registerRelay(app: FastifyInstance) {
     }
     const { opts, sourceUrl } = parsed;
     const caps = parseClientCaps(new URLSearchParams(opts.raw).get("nuvioCaps"));
-    const decision = await probeSource(sourceUrl, opts.headers, {
+    const headers = withUserAgent(opts.headers, request.headers["user-agent"]);
+    const sourceKey = `${sourceUrl}\n${JSON.stringify(headers)}`;
+    const source = await lookUp(sourceKey, sourceUrl, headers);
+    reply.header("Cache-Control", "no-store");
+    const relayUrl = `/relay/${opts.raw}${parsed.pathAndQuery}`;
+    if (source.kind === "playlist" || source.problem) {
+      return reply.send({
+        ...EMPTY_PROBE,
+        mode: source.problem ? "direct" : "playlist",
+        url: relayUrl,
+        ...(source.problem ? { probeFailed: true, problem: source.problem } : {})
+      } satisfies ProbeResponse);
+    }
+    const quick = source.kind === "matroska" || source.kind === "mp4";
+    const indexFor = (container: string | null): Promise<KeyframeIndex | null> => {
+      // Copied video is cut on its own keyframes: read the container index once per source
+      // (a few range requests) so the playlist matches the cuts.
+      let pending = keyframeCache.get(sourceKey);
+      if (!pending) {
+        pending = readKeyframes(
+          { url: source.url, container },
+          { headers: source.headers, allowPrivate: egress.allowPrivate, timeoutMs: 20_000 }
+        ).catch(() => null);
+        keyframeCache.set(sourceKey, pending);
+        pending.then((index) => index ?? keyframeCache.delete(sourceKey));
+        if (keyframeCache.size > 200)
+          keyframeCache.delete(keyframeCache.keys().next().value as string);
+      }
+      return pending;
+    };
+    // MKV nearly always ends up needing its index: read it while ffprobe looks at the tracks.
+    if (source.kind === "matroska") void indexFor("matroska");
+    const inspect = () => probeSource(source.url, source.headers, {
       ffprobePath: config.FFPROBE_PATH,
       timeoutMs: 20_000,
       cache: probeCache,
       caps,
+      quick,
       onError: (error: FfprobeError) =>
         request.log.warn(
           { err: error.message, stderr: error.stderr },
-          "relay probe failed; falling back to direct"
+          "relay probe failed"
         )
     });
-    reply.header("Cache-Control", "no-store");
+    let decision = await inspect();
+    if (decision.probeFailed && quick) {
+      // It is a video, so the host is what said no. Some allow one connection at a time.
+      await keyframeCache.get(sourceKey);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      decision = await inspect();
+    }
+    if (decision.probeFailed) sources.delete(sourceKey);
+    // The player asks for this after the browser failed on a file that looked playable.
+    else if (request.headers["x-nuvio-convert"]) decision = { ...decision, mode: "hls" };
     const body: ProbeResponse = {
       mode: decision.mode,
       url: "",
@@ -234,34 +288,35 @@ export async function registerRelay(app: FastifyInstance) {
           forced: track.forced
         }))
     };
-    if (decision.probeFailed) body.probeFailed = true;
+    if (decision.probeFailed) {
+      body.probeFailed = true;
+      body.problem = "This source is not a video the server can read. Try another one.";
+    }
     if (decision.mode === "hls") {
       let keyframes: KeyframeIndex | null = null;
       if (decision.video?.copyable && decision.durationMs) {
-        // Copied video is cut on its own keyframes: read the container index
-        // once per URL (a few range requests) so the playlist matches the cuts.
-        const cacheKey = `${sourceUrl}\n${JSON.stringify(opts.headers)}`;
-        let pending = keyframeCache.get(cacheKey);
-        if (!pending) {
-          pending = readKeyframes(
-            { url: sourceUrl, container: decision.container },
-            { headers: opts.headers, allowPrivate: egress.allowPrivate, timeoutMs: 20_000 }
-          ).catch(() => null);
-          keyframeCache.set(cacheKey, pending);
-          if (keyframeCache.size > 200)
-            keyframeCache.delete(keyframeCache.keys().next().value as string);
-        }
-        keyframes = await pending;
+        keyframes = await indexFor(decision.container);
         if (!keyframes) {
           request.log.warn({ source: sourceUrl }, "relay: no keyframe index; cutting by time");
         }
       }
-      const session = hls.create(sourceUrl, opts.headers, decision, keyframes);
+      const session = hls.create(source.url, source.headers, decision, keyframes, {
+        quick,
+        refresh: async () => {
+          sources.delete(sourceKey);
+          const again = await lookUp(sourceKey, sourceUrl, headers);
+          return again.problem ? null : again;
+        }
+      });
+      // "x-nuvio-start" is where playback will begin: seconds, or a share of the film like "40%".
+      const wanted = String(request.headers["x-nuvio-start"] ?? "0");
+      const start = Number.parseFloat(wanted) || 0;
+      hls.prewarm(session, wanted.endsWith("%") ? ((decision.durationMs ?? 0) / 1000) * (start / 100) : start);
       body.url = `/relay/hls/${session.id}/index.m3u8`;
       body.sessionId = session.id;
       body.videoMode = session.plan.video ? (session.plan.video.copy ? "copy" : "encode") : null;
     } else {
-      body.url = `/relay/${opts.raw}${parsed.pathAndQuery}`;
+      body.url = relayUrl;
     }
     return reply.send(body);
   });
@@ -368,7 +423,10 @@ export async function registerRelay(app: FastifyInstance) {
     const clientHeaders: Record<string, string | string[] | undefined> = {};
     if (request.headers.range) clientHeaders.range = request.headers.range;
     if (request.headers["if-range"]) clientHeaders["if-range"] = request.headers["if-range"];
-    const upstreamHeaders = sanitizeRequestHeaders(clientHeaders, opts.headers);
+    const upstreamHeaders = sanitizeRequestHeaders(
+      clientHeaders,
+      withUserAgent(opts.headers, request.headers["user-agent"])
+    );
     // Keep bodies byte-identical to what the origin stores so content-length
     // and ranges stay meaningful.
     upstreamHeaders["accept-encoding"] = "identity";
@@ -406,12 +464,21 @@ export async function registerRelay(app: FastifyInstance) {
     const contentType = response.headers.get("content-type");
     const encoded = Boolean(response.headers.get("content-encoding"));
 
-    if (
-      request.method === "GET" &&
-      response.status === 200 &&
-      looksLikePlaylist(contentType, finalUrl)
-    ) {
-      const buffer = await readBodyCapped(response.body, PLAYLIST_MAX_BYTES).catch(() => null);
+    let content = response.body as AsyncIterable<Uint8Array> | null;
+    let playlist = looksLikePlaylist(contentType, finalUrl);
+    if (request.method === "GET" && response.status === 200 && content && !playlist) {
+      // Some hosts send playlists under any name and type: look at the first bytes.
+      const chunks = content[Symbol.asyncIterator]();
+      const first = await chunks.next().catch(() => ({ done: true, value: undefined }) as const);
+      playlist = !first.done && Buffer.from(first.value.subarray(0, 16)).toString("utf8").includes("#EXTM3U");
+      content = (async function* () {
+        if (first.done) return;
+        yield first.value;
+        for (let next = await chunks.next(); !next.done; next = await chunks.next()) yield next.value;
+      })();
+    }
+    if (request.method === "GET" && response.status === 200 && playlist) {
+      const buffer = await readBodyCapped(content, PLAYLIST_MAX_BYTES).catch(() => null);
       if (!buffer) return reply.code(502).send({ error: "playlist_too_large" });
       const rewritten = rewritePlaylist(buffer.toString("utf8"), finalUrl, opts);
       reply.code(200);
@@ -429,14 +496,12 @@ export async function registerRelay(app: FastifyInstance) {
     }
     if (!contentType) reply.type("application/octet-stream");
 
-    if (request.method === "HEAD" || !response.body) {
+    if (request.method === "HEAD" || !content) {
       await response.body?.cancel().catch(() => null);
       return reply.send();
     }
 
-    const source = Readable.fromWeb(
-      response.body as import("node:stream/web").ReadableStream<Uint8Array>
-    );
+    const source = Readable.from(content as AsyncIterable<Uint8Array>);
     const guard = idleGuard(config.RELAY_IDLE_TIMEOUT_MS, () => abort.abort());
     pipeline(source, guard, (error) => {
       if (error && !abort.signal.aborted && !clientGone(reply)) {

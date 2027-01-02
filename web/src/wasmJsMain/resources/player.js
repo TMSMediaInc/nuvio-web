@@ -15,6 +15,9 @@
     document.head.append(script);
   }));
 
+  // Ready before the first film, so pressing play does not wait for it.
+  addEventListener('load', () => setTimeout(() => load('/vendor/hls.min.js').catch(() => {}), 4000));
+
   const capabilities = (() => {
     const video = document.createElement('video');
     const mse = globalThis.ManagedMediaSource || globalThis.MediaSource;
@@ -89,6 +92,7 @@
       this.subtitlesVisible = true;
       this.style = {};
       this.shown = '';
+      this.native = false;
       this.listen();
       if (withControls) this.openControls();
       const host = document.getElementById(withControls ? 'player-top' : 'player');
@@ -140,15 +144,26 @@
         if (this.hls || this.dash || !video.currentSrc) return;
         this.fallBack(video.error && video.error.message);
       });
-      // Pausing from the lock screen, headphones or picture-in-picture reaches the app as its own button.
-      video.addEventListener('pause', () => {
-        if (this.wantsPlay && !this.ended && !video.seeking && this.started && !this.switching && document.pictureInPictureElement === video) {
-          this.wantsPlay = false;
-          this.onEvent('setPlaybackState', 0);
-        }
+      // iPhones show full screen video in their own player.
+      video.addEventListener('webkitbeginfullscreen', () => { this.native = true; this.shown = null; });
+      video.addEventListener('webkitendfullscreen', () => {
+        this.native = false;
+        this.shown = null;
+        if (this.nativeTrack) this.nativeTrack.mode = 'disabled';
+        // Closing it pauses the film, which the viewer did not ask for.
+        setTimeout(() => { if (video.paused && this.wantsPlay && !this.ended) this.resume(); }, 300);
       });
+      const elsewhere = () => this.native || document.pictureInPictureElement === video || video.webkitPresentationMode === 'picture-in-picture';
+      // Pausing from the lock screen, headphones or picture-in-picture reaches the app as its own button.
+      const reportPause = () => {
+        if (!video.paused || !this.wantsPlay || this.ended || video.seeking || !this.started || this.switching || !elsewhere()) return;
+        this.wantsPlay = false;
+        this.onEvent('setPlaybackState', 0);
+      };
+      // In the iPhone's player a pause may only mean that it is closing.
+      video.addEventListener('pause', () => { if (this.native) setTimeout(reportPause, 500); else reportPause(); });
       video.addEventListener('play', () => {
-        if (!this.wantsPlay && this.started && document.pictureInPictureElement === video) {
+        if (!this.wantsPlay && this.started && elsewhere()) {
           this.wantsPlay = true;
           this.onEvent('setPlaybackState', 1);
         }
@@ -164,6 +179,8 @@
       this.ended = false;
       this.failed = false;
       this.triedRelay = false;
+      this.triedConvert = false;
+      this.recoveries = [];
       this.wantsPlay = source.play;
       this.start = { ms: source.startMs || 0, fraction: source.startFraction };
       const current = () => generation === this.generation;
@@ -197,14 +214,23 @@
       const relayed = relay(source.url, source.headers);
       let probe = null;
       if (relayed !== source.url && !source.audioUrl) {
-        const response = await fetch(relayed.replace('/relay/', '/relay/probe/')).catch(() => null);
+        load('/vendor/hls.min.js').catch(() => {});
+        const headers = { 'x-nuvio-start': this.start.ms ? String(this.start.ms / 1000) : (this.start.fraction || 0) * 100 + '%' };
+        if (this.triedConvert) headers['x-nuvio-convert'] = '1';
+        const response = await fetch(relayed.replace('/relay/', '/relay/probe/'), { headers }).catch(() => null);
         if (!current()) return;
         if (response && response.status === 503) throw new Error('The server is busy converting other videos. Try again in a moment.');
         if (response && response.ok) probe = await response.json();
         if (!current()) return;
       }
       this.info = probe || {};
+      if (probe && probe.mode === 'playlist') {
+        this.kind = 'hls';
+        this.triedRelay = needsHeaders || mixed;
+        return this.playHls(this.triedRelay ? relayed : source.url, current);
+      }
       if (probe && probe.mode === 'hls') {
+        if (!this.start.ms && this.start.fraction && probe.durationMs) this.start = { ms: probe.durationMs * this.start.fraction };
         this.session = probe.url;
         this.keepAlive = setInterval(() => fetch(probe.url, { cache: 'no-store' }).catch(() => {}), KEEP_ALIVE_MS);
         this.triedRelay = true;
@@ -229,8 +255,16 @@
       const hls = new Hls({
         startPosition: this.start.ms > 0 ? this.start.ms / 1000 : -1,
         maxBufferLength: 60,
+        maxBufferSize: 120e6,
         backBufferLength: 60,
         renderTextTracksNatively: true,
+        startFragPrefetch: true,
+        // The server holds a request until that part of the film is ready.
+        ...(this.session && { fragLoadPolicy: { default: {
+          maxTimeToFirstByteMs: 50000, maxLoadTimeMs: 180000,
+          timeoutRetry: { maxNumRetry: 2, retryDelayMs: 0, maxRetryDelayMs: 0 },
+          errorRetry: { maxNumRetry: 3, retryDelayMs: 1000, maxRetryDelayMs: 8000 },
+        } } }),
       });
       this.ownMedia = true;
       this.setVolume(this.volume);
@@ -243,6 +277,10 @@
         this.fallBack(data.response && data.response.code ? 'The stream answered ' + data.response.code : data.details);
       });
       hls.on(Hls.Events.MANIFEST_PARSED, () => { if (this.source.audioOff) hls.audioTrack = -1; this.resume(); });
+      const wantedAudio = this.restoreAudio;
+      this.restoreAudio = -1;
+      if (wantedAudio > 0) hls.once(Hls.Events.AUDIO_TRACKS_UPDATED, () => { hls.audioTrack = wantedAudio; });
+      if (this.subtitleIndex >= 0) hls.once(Hls.Events.SUBTITLE_TRACKS_UPDATED, () => { hls.subtitleTrack = this.subtitleIndex; });
       // hls.js turns the default track on by itself; the app decides.
       hls.on(Hls.Events.SUBTITLE_TRACK_SWITCH, (_event, data) => { if (data.id !== this.subtitleIndex) hls.subtitleTrack = this.subtitleIndex; });
       hls.loadSource(url);
@@ -270,10 +308,45 @@
       this.resume();
     }
 
+    // Plays on from the same place with a fresh connection: the source dropped out, or the server
+    // let the film go while the phone was locked.
+    reopen() {
+      const at = this.video.currentTime * 1000;
+      const resumeAt = at > 0 ? { ms: at } : this.start;
+      const generation = ++this.generation;
+      const current = () => generation === this.generation;
+      this.restoreAudio = this.hls ? this.hls.audioTrack : -1;
+      clearInterval(this.keepAlive);
+      if (this.session) fetch(this.session.replace('/index.m3u8', ''), { method: 'DELETE' }).catch(() => {});
+      this.session = null;
+      this.started = false;
+      this.detach();
+      this.start = resumeAt;
+      this.route(this.source, current).catch((error) => { if (current()) this.fail(error && error.message); });
+    }
+
     // One more try through the server, which can read hosts that refuse web pages.
     fallBack(message) {
       if (this.failed) return;
-      if (this.triedRelay || !/^https?:/.test(this.source.url)) return this.fail(message);
+      const length = this.duration();
+      if (this.started && length > 0 && this.video.currentTime * 1000 > length - 15000) {
+        // Some files promise a little more film than they hold.
+        this.video.pause();
+        this.ended = true;
+        return;
+      }
+      if (this.triedRelay || !/^https?:/.test(this.source.url)) {
+        if (this.kind === 'file' && !this.session && !this.triedConvert && this.info.mode === 'direct' && !this.info.probeFailed) {
+          this.triedConvert = true;
+          return this.reopen();
+        }
+        this.recoveries = this.recoveries.filter((time) => Date.now() - time < 120000);
+        if ((this.session || this.started) && this.recoveries.length < 2) {
+          this.recoveries.push(Date.now());
+          return this.reopen();
+        }
+        return this.fail(message);
+      }
       this.triedRelay = true;
       const at = this.video.currentTime * 1000;
       if (this.started && at > 0) this.start = { ms: at };
@@ -288,7 +361,11 @@
 
     fail(message) {
       this.failed = true;
-      this.onError(message || 'This stream cannot be played in the browser.');
+      const known = this.info.problem
+        || (/^The stream answered/.test(message || '') ? 'This source stopped responding. Try another one.' : '')
+        || (!message || /MEDIA_ELEMENT|DEMUXER|PIPELINE|CHUNK|supported|manifest|frag|level/i.test(message) ? 'This source cannot be played here. Try another one.' : '');
+      console.warn('Playback failed:', message);
+      this.onError(known || message);
     }
 
     applyStart() {
@@ -454,6 +531,7 @@
 
     trackCues() {
       for (const track of this.video.textTracks) {
+        if (track === this.nativeTrack) continue;
         if (track.mode === 'showing') track.mode = 'hidden';
         if (track.mode === 'hidden' && track.cues && track.kind !== 'metadata') return track.cues;
       }
@@ -490,6 +568,7 @@
       const text = lines.join('\n');
       if (text !== this.shown) {
         this.shown = text;
+        if (this.native) this.showNative(text);
         this.subtitles.replaceChildren(...lines.map((line) => {
           const p = document.createElement('p');
           const span = document.createElement('span');
@@ -510,6 +589,15 @@
       if (update === this.updateSent) return;
       this.updateSent = update;
       this.frame.contentWindow.playerUpdate(JSON.parse(update));
+    }
+
+    // The iPhone's player only draws text tracks, so the line on screen is handed to it as one.
+    showNative(text) {
+      const track = (this.nativeTrack ??= this.video.addTextTrack('captions'));
+      track.mode = 'showing';
+      for (const cue of [...(track.cues || [])]) track.removeCue(cue);
+      const now = this.video.currentTime;
+      if (text) track.addCue(new VTTCue(Math.max(0, now - 0.1), now + 20, text));
     }
 
     state() {
@@ -607,6 +695,17 @@
       keepScreenOn = enabled;
       if (enabled) lockScreen();
       else if (wakeLock) wakeLock.release();
+    },
+    canFullscreen: Boolean(document.documentElement.requestFullscreen || newVideo().webkitEnterFullscreen),
+    toggleFullscreen() {
+      if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+          .then(() => screen.orientation.lock('landscape')).catch(() => {});
+        return;
+      }
+      // iPhones only give the whole screen to a video.
+      if (active && active.video.readyState > 0) active.video.webkitEnterFullscreen();
     },
     togglePip() {
       const video = active && active.video;

@@ -21,6 +21,25 @@ val syncUpstream = tasks.register<Sync>("syncUpstream") {
             filter { it.replace(Regex("synchronized\\(managers\\)"), "run") }
         }
     }
+    // A full screen button next to the close button, in both of the phone player's layouts.
+    val fullscreenButtons = mapOf(
+        "PlayerControls.kt" to "PlayerHeaderIconButton(icon = icon, contentDescription = text, onClick = toggle, " +
+            "buttonSize = metrics.headerIconSize + 16.dp, iconSize = metrics.headerIconSize)",
+        "PlayerControlActions.kt" to "PlayerAction(icon = icon, description = text, onClick = toggle)",
+    )
+    fullscreenButtons.forEach { (name, button) ->
+        filesMatching("**/features/player/$name") {
+            filter { line ->
+                if (line.trim() == "NuvioBackButton(") "PlayerFullscreenButton { icon, text, toggle -> $button }\n$line" else line
+            }
+        }
+    }
+    doLast {
+        fullscreenButtons.keys.forEach { name ->
+            val added = "PlayerFullscreenButton {" in destinationDir.resolve("com/nuvio/app/features/player/$name").readText()
+            check(added) { "$name changed upstream: the full screen button has no place to go" }
+        }
+    }
     from("src/shims/kotlin") { into("shims") }
     filteringCharset = "UTF-8"
 }

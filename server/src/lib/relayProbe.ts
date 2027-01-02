@@ -95,6 +95,7 @@ export interface FfprobeStream {
   index?: number;
   codec_type?: string;
   codec_name?: string;
+  codec_tag_string?: string;
   profile?: string;
   level?: number;
   pix_fmt?: string;
@@ -348,9 +349,11 @@ export function decideProbe(output: FfprobeOutput, caps: ClientCaps = NO_CAPS): 
     (BROWSER_VIDEO.has(videoCodec) && (videoCodec !== "h264" || Boolean(video?.copyable))) ||
     (videoCodec === "hevc" && Boolean(video?.copyable));
   const browserAudio = browserPlaysAudio(audioCodec, caps);
+  // Safari shows no picture for HEVC tagged "hev1"; repackaging fixes the tag.
+  const wrongTag = videoCodec === "hevc" && lower(videoStream?.codec_tag_string) === "hev1";
 
   if (mp4Like) {
-    return { ...base, mode: browserVideo && browserAudio && singleAudio ? "direct" : "hls" };
+    return { ...base, mode: browserVideo && !wrongTag && browserAudio && singleAudio ? "direct" : "hls" };
   }
   if (container === "matroska") {
     if (
@@ -386,9 +389,13 @@ export function formatFfmpegHeaders(headers: Record<string, string>): string {
     .join("");
 }
 
+export const QUICK_LOOK = ["-probesize", "1500000", "-analyzeduration", "1000000"];
+
 export interface RunFfprobeOptions {
   ffprobePath: string;
   timeoutMs?: number;
+  /** MKV and MP4 describe their tracks up front, so a short look is enough. */
+  quick?: boolean;
 }
 
 export class FfprobeError extends Error {
@@ -420,6 +427,7 @@ export function runFfprobe(
     "-rw_timeout",
     String(Math.min(timeoutMs, 20_000) * 1000)
   ];
+  if (options.quick) args.push(...QUICK_LOOK);
   const headerBlock = formatFfmpegHeaders(headers);
   if (headerBlock) args.push("-headers", headerBlock);
   args.push("-i", url);
@@ -546,7 +554,8 @@ export async function probeSource(
     decision = decideProbe(await runFfprobe(url, headers, options), caps);
   } catch (error) {
     options.onError?.(error instanceof FfprobeError ? error : new FfprobeError(String(error), ""));
-    decision = { ...DIRECT_FALLBACK };
+    // Not remembered: the next try may find the host in a better mood.
+    return { ...DIRECT_FALLBACK };
   }
   options.cache?.set(key, decision);
   return decision;

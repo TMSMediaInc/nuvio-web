@@ -227,6 +227,7 @@ describeFfmpeg("relay end-to-end", () => {
       DATA_PATH: dataPath,
       ALLOW_PRIVATE_TARGETS: "true",
       RELAY_MAX_CONCURRENT: "2",
+      RELAY_SEGMENT_SECONDS: "4",
       RELAY_IDLE_TIMEOUT_MS: "30000",
       PUBLIC_URL: "http://localhost:8080",
       WEB_DIST_PATH: path.join(tmp, "no-dist")
@@ -480,7 +481,8 @@ describeFfmpeg("relay end-to-end", () => {
   it("exposes every audio track and text subtitle, and restarts ffmpeg on a seek", async () => {
     const probe = await app.inject({
       url: relayUrl("/relay/probe", `${origin.origin}/multi.mkv`),
-      cookies
+      cookies,
+      headers: { "x-nuvio-start": "9" }
     });
     const body = probe.json();
     expect(body.mode).toBe("hls");
